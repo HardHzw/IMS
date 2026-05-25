@@ -52,8 +52,9 @@
     </div>
 
     <el-card class="table-card">
-      <el-table :data="tableData" v-loading="loading" stripe>
-        <el-table-column prop="date" label="日期" width="120" />
+      <SkeletonCard v-if="loading" variant="table" :rows="5" :cols="5" />
+      <el-table v-else :data="tableData" stripe>
+        <el-table-column prop="date" label="日期" width="180" />
         <el-table-column prop="productCode" label="商品编码" width="140" />
         <el-table-column prop="productName" label="商品名称" min-width="160" />
         <el-table-column prop="warehouseName" label="仓库" width="140" />
@@ -76,6 +77,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { Download } from '@element-plus/icons-vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ChartCard from '@/components/common/ChartCard.vue'
+import SkeletonCard from '@/components/common/SkeletonCard.vue'
 import { reportApi } from '@/api/report'
 import { warehouseApi, type Warehouse } from '@/api/warehouse'
 import { exportToExcel } from '@/utils/excel'

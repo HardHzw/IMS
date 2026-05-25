@@ -18,3 +18,34 @@
   transform: translateX(20px);
   opacity: 0;
 }
+
+/* scale-in for modals/dialogs */
+.scale-enter-active {
+  transition: all 0.25s ease-out;
+}
+.scale-leave-active {
+  transition: all 0.15s ease-in;
+}
+.scale-enter-from,
+.scale-leave-to {
+  transform: scale(0.95);
+  opacity: 0;
+}
+
+/* stagger list entrance */
+.list-enter-active {
+  transition: all 0.3s ease-out;
+}
+.list-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+/* reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
