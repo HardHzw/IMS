@@ -5,6 +5,8 @@ import com.inventory.entity.ApprovalNode;
 import com.inventory.service.ApprovalService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,13 +20,25 @@ public class ApprovalController {
     private final ApprovalService approvalService;
 
     @GetMapping("/pending")
-    public ResponseEntity<ApiResponse<List<ApprovalNode>>> getPending(@RequestParam Long userId) {
-        return ResponseEntity.ok(ApiResponse.ok(approvalService.getPending(userId)));
+    public ResponseEntity<ApiResponse<List<ApprovalNode>>> getPending(
+            @RequestParam(name = "userId", required = false) Long userId) {
+        Long uid = userId != null ? userId : getCurrentUserId();
+        return ResponseEntity.ok(ApiResponse.ok(approvalService.getPending(uid)));
     }
 
     @GetMapping("/processed")
-    public ResponseEntity<ApiResponse<List<ApprovalNode>>> getProcessed(@RequestParam Long userId) {
-        return ResponseEntity.ok(ApiResponse.ok(approvalService.getProcessed(userId)));
+    public ResponseEntity<ApiResponse<List<ApprovalNode>>> getProcessed(
+            @RequestParam(name = "userId", required = false) Long userId) {
+        Long uid = userId != null ? userId : getCurrentUserId();
+        return ResponseEntity.ok(ApiResponse.ok(approvalService.getProcessed(uid)));
+    }
+
+    private Long getCurrentUserId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof Long) {
+            return (Long) auth.getPrincipal();
+        }
+        return 0L;
     }
 
     @PutMapping("/{nodeId}/approve")

@@ -4,6 +4,7 @@ import com.inventory.dto.PageResult;
 import com.inventory.entity.Warehouse;
 import com.inventory.repository.WarehouseRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -28,12 +29,18 @@ public class WarehouseService {
     }
 
     public Warehouse create(Warehouse warehouse) {
+        if (warehouseRepository.existsByCode(warehouse.getCode())) {
+            throw new DataIntegrityViolationException("仓库编码已存在: " + warehouse.getCode());
+        }
         return warehouseRepository.save(warehouse);
     }
 
     public Warehouse update(Long id, Warehouse updated) {
         Warehouse existing = getById(id);
         if (updated.getCode() != null) {
+            if (!updated.getCode().equals(existing.getCode()) && warehouseRepository.existsByCode(updated.getCode())) {
+                throw new DataIntegrityViolationException("仓库编码已存在: " + updated.getCode());
+            }
             existing.setCode(updated.getCode());
         }
         if (updated.getName() != null) {

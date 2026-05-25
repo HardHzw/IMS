@@ -7,6 +7,7 @@ import com.inventory.security.JwtTokenProvider;
 import com.inventory.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -35,35 +36,43 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<?>> login(@Valid @RequestBody LoginRequest request,
                                                  HttpServletResponse response) {
+        log.info("Login attempt for user: {}", request.getUsername());
         User user = userService.findByUsername(request.getUsername());
 
         if (userService.isLocked(user)) {
+            log.warn("Login blocked: user {} is locked", request.getUsername());
             return ResponseEntity.status(423)
                     .body(ApiResponse.fail(423, "账户已被锁定，请30分钟后再试"));
         }
 
         if (!user.getEnabled()) {
+            log.warn("Login blocked: user {} is disabled", request.getUsername());
             return ResponseEntity.status(403)
                     .body(ApiResponse.fail(403, "账户已被禁用"));
         }
 
         if (!userService.verifyPassword(request.getPassword(), user.getPasswordHash())) {
             userService.recordLoginFailure(user);
+            log.warn("Login failed: incorrect password for user {}", request.getUsername());
             return ResponseEntity.status(401)
                     .body(ApiResponse.fail(401, "用户名或密码错误"));
         }
 
+        log.info("Password verified for user: {}", request.getUsername());
         userService.recordLoginSuccess(user);
+        log.info("Login success recorded for user: {}", request.getUsername());
 
         @SuppressWarnings("unchecked")
         List<String> roleList = em.createNativeQuery(
                 "SELECT r.name FROM user_roles ur JOIN roles r ON ur.role_id = r.id WHERE ur.user_id = :uid")
                 .setParameter("uid", user.getId())
                 .getResultList();
+        log.info("Roles loaded for user {}: {}", request.getUsername(), roleList);
 
         String accessToken = jwtTokenProvider.createAccessToken(
                 user.getId(), user.getUsername(), roleList);
         String refreshToken = jwtTokenProvider.createRefreshToken(user.getId());
+        log.info("Tokens created for user: {}", request.getUsername());
 
         setCookie(response, ACCESS_TOKEN_COOKIE, accessToken,
                 jwtTokenProvider.getAccessTokenMaxAgeSeconds(), true, "/");
@@ -152,7 +161,7 @@ public class AuthController {
                            int maxAgeSeconds, boolean httpOnly, String path) {
         Cookie cookie = new Cookie(name, value);
         cookie.setHttpOnly(httpOnly);
-        cookie.setSecure(true);
+        cookie.setSecure(false);
         cookie.setPath(path);
         cookie.setMaxAge(maxAgeSeconds);
         response.addCookie(cookie);

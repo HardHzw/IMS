@@ -45,6 +45,7 @@
 </template>
 
 <script setup lang="ts">
+import { Moon, Sunny } from '@element-plus/icons-vue'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
