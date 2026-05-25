@@ -25,7 +25,7 @@ public class PurchaseOrderController {
     public ResponseEntity<ApiResponse<PageResult<PurchaseOrder>>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(required = false) String status) {
+            @RequestParam(name = "status", required = false) String status) {
         return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.list(page, pageSize, status)));
     }
 

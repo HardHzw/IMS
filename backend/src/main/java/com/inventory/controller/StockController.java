@@ -21,9 +21,9 @@ public class StockController {
     public ResponseEntity<ApiResponse<PageResult<Stock>>> getStockOverview(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(required = false) Long warehouseId,
-            @RequestParam(required = false) Long categoryId,
-            @RequestParam(required = false) String keyword) {
+            @RequestParam(name = "warehouseId", required = false) Long warehouseId,
+            @RequestParam(name = "categoryId", required = false) Long categoryId,
+            @RequestParam(name = "keyword", required = false) String keyword) {
         return ResponseEntity.ok(ApiResponse.ok(
                 stockService.getStockOverview(page, pageSize, warehouseId, categoryId, keyword)));
     }

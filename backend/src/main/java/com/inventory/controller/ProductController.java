@@ -20,7 +20,7 @@ public class ProductController {
     public ResponseEntity<ApiResponse<PageResult<Product>>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(required = false) String keyword) {
+            @RequestParam(name = "keyword", required = false) String keyword) {
         return ResponseEntity.ok(ApiResponse.ok(productService.list(page, pageSize, keyword)));
     }
 

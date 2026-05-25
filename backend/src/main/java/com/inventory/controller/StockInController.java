@@ -27,7 +27,7 @@ public class StockInController {
     public ResponseEntity<ApiResponse<PageResult<StockInRecord>>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(required = false) String status) {
+            @RequestParam(name = "status", required = false) String status) {
         return ResponseEntity.ok(ApiResponse.ok(stockInService.list(page, pageSize, status)));
     }
 

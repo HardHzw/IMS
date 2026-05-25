@@ -17,7 +17,10 @@ public class ReportService {
     private final StockRepository stockRepository;
     private final StockInRecordRepository stockInRecordRepository;
     private final StockOutRecordRepository stockOutRecordRepository;
+    private final StockInItemRepository stockInItemRepository;
+    private final StockOutItemRepository stockOutItemRepository;
     private final ProductRepository productRepository;
+    private final WarehouseRepository warehouseRepository;
 
     public List<Map<String, Object>> stockReport(Long warehouseId) {
         List<Stock> stocks = stockRepository.findAll().stream()
@@ -43,7 +46,7 @@ public class ReportService {
         return report;
     }
 
-    public Map<String, Object> inOutReport(String startDate, String endDate, Long warehouseId) {
+    public List<Map<String, Object>> inOutReport(String startDate, String endDate, Long warehouseId) {
         List<StockInRecord> inRecords = stockInRecordRepository.findAll().stream()
                 .filter(r -> "CONFIRMED".equals(r.getStatus()))
                 .filter(r -> warehouseId == null || r.getWarehouseId().equals(warehouseId))
@@ -54,7 +57,6 @@ public class ReportService {
                 .filter(r -> warehouseId == null || r.getWarehouseId().equals(warehouseId))
                 .collect(Collectors.toList());
 
-        // Date filter
         if (startDate != null && !startDate.trim().isEmpty()) {
             LocalDateTime start = LocalDateTime.parse(startDate + "T00:00:00");
             inRecords = inRecords.stream()
@@ -74,23 +76,52 @@ public class ReportService {
                     .collect(Collectors.toList());
         }
 
-        BigDecimal totalIn = inRecords.stream()
-                .map(StockInRecord::getTotalAmount)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        Map<Long, String> warehouseNames = warehouseRepository.findAll().stream()
+                .collect(Collectors.toMap(Warehouse::getId, Warehouse::getName, (a, b) -> a));
 
-        BigDecimal totalOut = outRecords.stream()
-                .map(StockOutRecord::getTotalAmount)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        Map<Long, Product> productMap = productRepository.findAll().stream()
+                .collect(Collectors.toMap(Product::getId, p -> p));
 
-        Map<String, Object> report = new LinkedHashMap<>();
-        report.put("inCount", inRecords.size());
-        report.put("outCount", outRecords.size());
-        report.put("totalInAmount", totalIn);
-        report.put("totalOutAmount", totalOut);
-        report.put("startDate", startDate);
-        report.put("endDate", endDate);
+        List<Map<String, Object>> report = new ArrayList<>();
+
+        for (StockInRecord record : inRecords) {
+            List<StockInItem> items = stockInItemRepository.findByStockInId(record.getId());
+            for (StockInItem item : items) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                Product p = productMap.get(item.getProductId());
+                row.put("date", record.getCreatedAt() != null ? record.getCreatedAt().toString() : "");
+                row.put("type", "IN");
+                row.put("productCode", p != null ? p.getProductCode() : "");
+                row.put("productName", p != null ? p.getName() : "未知");
+                row.put("warehouseName", warehouseNames.getOrDefault(record.getWarehouseId(), "未知"));
+                row.put("quantity", item.getQuantity());
+                row.put("recordNo", record.getRecordCode());
+                report.add(row);
+            }
+        }
+
+        for (StockOutRecord record : outRecords) {
+            List<StockOutItem> items = stockOutItemRepository.findByStockOutId(record.getId());
+            for (StockOutItem item : items) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                Product p = productMap.get(item.getProductId());
+                row.put("date", record.getCreatedAt() != null ? record.getCreatedAt().toString() : "");
+                row.put("type", "OUT");
+                row.put("productCode", p != null ? p.getProductCode() : "");
+                row.put("productName", p != null ? p.getName() : "未知");
+                row.put("warehouseName", warehouseNames.getOrDefault(record.getWarehouseId(), "未知"));
+                row.put("quantity", item.getQuantity());
+                row.put("recordNo", record.getRecordCode());
+                report.add(row);
+            }
+        }
+
+        report.sort((a, b) -> {
+            String da = (String) a.getOrDefault("date", "");
+            String db = (String) b.getOrDefault("date", "");
+            return db.compareTo(da); // newest first
+        });
+
         return report;
     }
 

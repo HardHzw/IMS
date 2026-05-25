@@ -19,10 +19,10 @@ public class LogController {
     public ResponseEntity<ApiResponse<PageResult<OperationLog>>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(required = false) String username,
-            @RequestParam(required = false) String action,
-            @RequestParam(required = false) String startDate,
-            @RequestParam(required = false) String endDate) {
+            @RequestParam(name = "username", required = false) String username,
+            @RequestParam(name = "action", required = false) String action,
+            @RequestParam(name = "startDate", required = false) String startDate,
+            @RequestParam(name = "endDate", required = false) String endDate) {
         return ResponseEntity.ok(ApiResponse.ok(
                 operationLogService.list(page, pageSize, username, action, startDate, endDate)));
     }

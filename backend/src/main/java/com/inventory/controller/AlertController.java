@@ -19,7 +19,7 @@ public class AlertController {
     public ResponseEntity<ApiResponse<PageResult<StockAlert>>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(required = false) Boolean acknowledged) {
+            @RequestParam(name = "acknowledged", required = false) Boolean acknowledged) {
         return ResponseEntity.ok(ApiResponse.ok(alertService.list(page, pageSize, acknowledged)));
     }
 

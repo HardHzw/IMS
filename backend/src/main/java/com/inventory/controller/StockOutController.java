@@ -26,7 +26,7 @@ public class StockOutController {
     public ResponseEntity<ApiResponse<PageResult<StockOutRecord>>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(required = false) String status) {
+            @RequestParam(name = "status", required = false) String status) {
         return ResponseEntity.ok(ApiResponse.ok(stockOutService.list(page, pageSize, status)));
     }
 
