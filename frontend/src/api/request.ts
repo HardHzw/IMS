@@ -7,6 +7,9 @@ const request = axios.create({
   withCredentials: true
 })
 
+let isRefreshing = false
+let refreshPromise: Promise<void> | null = null
+
 request.interceptors.response.use(
   (response) => {
     const res = response.data
@@ -17,16 +20,44 @@ request.interceptors.response.use(
     return response
   },
   async (error) => {
+    if (axios.isCancel(error) || error.code === 'ERR_CANCELED') {
+      return Promise.reject(error)
+    }
+
     if (error.response?.status === 401) {
+      if (isRefreshing && refreshPromise) {
+        try {
+          await refreshPromise
+          return request(error.config)
+        } catch {
+          window.location.href = '/login'
+          return Promise.reject(error)
+        }
+      }
+
+      isRefreshing = true
+      refreshPromise = (async () => {
+        try {
+          await axios.post('/api/v1/auth/refresh', {}, { withCredentials: true })
+        } catch {
+          throw new Error('Refresh failed')
+        }
+      })()
+
       try {
-        await axios.post('/api/v1/auth/refresh', {}, { withCredentials: true })
+        await refreshPromise
+        isRefreshing = false
+        refreshPromise = null
         return request(error.config)
       } catch {
+        isRefreshing = false
+        refreshPromise = null
         window.location.href = '/login'
         return Promise.reject(error)
       }
     }
-    ElMessage.error(error.message || '网络错误')
+
+    ElMessage.error(error.response?.data?.message || error.message || '网络错误')
     return Promise.reject(error)
   }
 )

@@ -6,11 +6,13 @@ import type { UserInfo } from '@/api/auth'
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<UserInfo | null>(null)
   const isLoggedIn = computed(() => user.value !== null && user.value.id > 0)
-  const checkingAuth = ref(false)
+  const authChecked = ref(false)
+  let authPromise: Promise<void> | null = null
 
   async function login(username: string, password: string): Promise<void> {
     await authApi.login({ username, password })
     await fetchUserInfo()
+    authChecked.value = true
   }
 
   async function logout(): Promise<void> {
@@ -18,25 +20,34 @@ export const useAuthStore = defineStore('auth', () => {
       await authApi.logout()
     } finally {
       user.value = null
+      authChecked.value = false
     }
   }
 
   async function checkAuth(): Promise<void> {
-    if (checkingAuth.value) return
-    checkingAuth.value = true
-    try {
-      await authApi.refresh()
-      await fetchUserInfo()
-      if (!isLoggedIn.value) {
-        user.value = null
-        throw new Error('获取用户信息失败')
-      }
-    } catch {
-      user.value = null
-      throw new Error('认证失败')
-    } finally {
-      checkingAuth.value = false
+    if (authChecked.value && isLoggedIn.value) return
+    if (authPromise) {
+      await authPromise
+      return
     }
+    authPromise = (async () => {
+      try {
+        await authApi.refresh()
+        await fetchUserInfo()
+        if (!isLoggedIn.value) {
+          user.value = null
+          throw new Error('获取用户信息失败')
+        }
+        authChecked.value = true
+      } catch {
+        user.value = null
+        authChecked.value = false
+        throw new Error('认证失败')
+      } finally {
+        authPromise = null
+      }
+    })()
+    await authPromise
   }
 
   async function fetchUserInfo(): Promise<void> {
@@ -47,5 +58,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { user, isLoggedIn, checkingAuth, login, logout, checkAuth }
+  return { user, isLoggedIn, authChecked, login, logout, checkAuth }
 })
