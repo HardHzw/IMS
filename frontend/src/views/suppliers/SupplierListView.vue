@@ -1,8 +1,8 @@
 ﻿<template>
-  <div class="page-container">
+  <div class="page-container" ref="containerRef">
     <PageHeader title="供应商管理">
       <template #actions>
-        <el-button type="primary" @click="handleCreate">
+        <el-button type="primary" @click="handleCreate" v-ripple>
           <el-icon><Plus /></el-icon> 新增供应商
         </el-button>
       </template>
@@ -20,14 +20,14 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchData">搜索</el-button>
+          <el-button type="primary" @click="fetchData" v-ripple>搜索</el-button>
           <el-button @click="resetSearch">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="page-card">
-      <el-table :data="tableData" v-loading="loading" border stripe>
+      <el-table v-liquid-row :data="tableData" v-loading="loading" border stripe>
         <el-table-column prop="code" label="供应商编码" width="140" />
         <el-table-column prop="name" label="供应商名称" min-width="160" />
         <el-table-column prop="contactPerson" label="联系人" width="120" />
@@ -100,7 +100,7 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitForm" :loading="submitting">保存</el-button>
+        <el-button type="primary" @click="submitForm" :loading="submitting" v-ripple>保存</el-button>
       </template>
     </el-dialog>
   </div>
@@ -113,6 +113,9 @@ import { Plus } from '@element-plus/icons-vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { supplierApi, type Supplier } from '@/api/supplier'
 import { showConfirm } from '@/components/common/ConfirmDialog'
+import gsap from 'gsap'
+
+const containerRef = ref<HTMLElement>()
 
 const tableData = ref<Supplier[]>([])
 const loading = ref(false)
@@ -192,6 +195,7 @@ function handleEdit(row: Supplier) {
   isEdit.value = true
   editId.value = row.id ?? null
   dialogTitle.value = '编辑供应商'
+  formRef.value?.resetFields()
   Object.assign(form, {
     code: row.code,
     name: row.name,
@@ -243,5 +247,13 @@ async function handleDelete(row: Supplier) {
 
 onMounted(() => {
   fetchData()
+
+  if (containerRef.value) {
+    const cards = containerRef.value.querySelectorAll('.el-card')
+    gsap.fromTo(cards,
+      { opacity: 0, y: 20 },
+      { opacity: 1, y: 0, duration: 0.4, stagger: 0.1, ease: 'power2.out', delay: 0.25 },
+    )
+  }
 })
 </script>

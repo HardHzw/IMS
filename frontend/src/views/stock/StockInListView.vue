@@ -1,8 +1,8 @@
 ﻿<template>
-  <div class="page-container">
+  <div class="page-container" ref="containerRef">
     <PageHeader title="入库管理">
       <template #actions>
-        <el-button type="primary" @click="$router.push('/stock/in/create')">
+        <el-button type="primary" @click="$router.push('/stock/in/create')" v-ripple>
           <el-icon><Plus /></el-icon> 新建入库单
         </el-button>
       </template>
@@ -21,14 +21,14 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchData">搜索</el-button>
+          <el-button type="primary" @click="fetchData" v-ripple>搜索</el-button>
           <el-button @click="resetSearch">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="page-card">
-      <el-table :data="tableData" v-loading="loading" border stripe>
+      <el-table v-liquid-row :data="tableData" v-loading="loading" border stripe>
         <el-table-column prop="stockInNo" label="入库单号" min-width="160" />
         <el-table-column prop="warehouseName" label="仓库" width="140" />
         <el-table-column prop="supplierName" label="供应商" width="140" />
@@ -87,6 +87,9 @@ import { Plus } from '@element-plus/icons-vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { stockInApi } from '@/api/stock'
 import { showConfirm } from '@/components/common/ConfirmDialog'
+import gsap from 'gsap'
+
+const containerRef = ref<HTMLElement>()
 
 const tableData = ref<Record<string, unknown>[]>([])
 const loading = ref(false)
@@ -164,5 +167,13 @@ import request from '@/api/request'
 
 onMounted(() => {
   fetchData()
+
+  if (containerRef.value) {
+    const cards = containerRef.value.querySelectorAll('.el-card')
+    gsap.fromTo(cards,
+      { opacity: 0, y: 20 },
+      { opacity: 1, y: 0, duration: 0.4, stagger: 0.1, ease: 'power2.out', delay: 0.25 },
+    )
+  }
 })
 </script>

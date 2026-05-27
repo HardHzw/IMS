@@ -1,14 +1,14 @@
-<template>
-  <div class="page-container">
+﻿<template>
+  <div class="page-container" v-animate-card>
     <div class="page-header">
       <h2>品牌管理</h2>
-      <el-button type="primary" @click="handleCreate">
+      <el-button type="primary" @click="handleCreate" v-ripple>
         <el-icon><Plus /></el-icon> 新增品牌
       </el-button>
     </div>
 
     <el-card>
-      <el-table :data="tableData" v-loading="loading" border stripe>
+      <el-table v-liquid-row :data="tableData" v-loading="loading" border stripe>
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="name" label="品牌名称" min-width="200" />
         <el-table-column prop="description" label="描述" min-width="300">
@@ -42,7 +42,7 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitForm" :loading="submitting">保存</el-button>
+        <el-button type="primary" @click="submitForm" :loading="submitting" v-ripple>保存</el-button>
       </template>
     </el-dialog>
   </div>
@@ -101,6 +101,7 @@ function handleEdit(row: Brand) {
   isEdit.value = true
   editId.value = row.id ?? null
   dialogTitle.value = '编辑品牌'
+  formRef.value?.resetFields()
   Object.assign(form, {
     name: row.name,
     description: row.description ?? ''

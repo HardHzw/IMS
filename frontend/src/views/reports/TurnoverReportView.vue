@@ -2,7 +2,7 @@
   <div class="report-page">
     <PageHeader title="周转率报表">
       <template #actions>
-        <el-button type="primary" @click="handleExport">
+        <el-button type="primary" @click="handleExport" v-ripple>
           <el-icon><Download /></el-icon> 导出
         </el-button>
       </template>
@@ -21,7 +21,7 @@
           />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchData">查询</el-button>
+          <el-button type="primary" @click="fetchData" v-ripple>查询</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -42,7 +42,7 @@
     </div>
 
     <el-card class="table-card">
-      <el-table :data="tableData" v-loading="loading" stripe>
+      <el-table v-liquid-row :data="tableData" v-loading="loading" stripe>
         <el-table-column prop="productCode" label="商品编码" width="140" />
         <el-table-column prop="productName" label="商品名称" min-width="160" />
         <el-table-column prop="warehouseName" label="仓库" width="140" />

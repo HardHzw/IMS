@@ -1,9 +1,9 @@
 ﻿<template>
-  <div class="page-container">
+  <div class="page-container" v-animate-card>
     <PageHeader title="待审批" />
 
     <el-card>
-      <el-table :data="tableData" v-loading="loading" border stripe>
+      <el-table v-liquid-row :data="tableData" v-loading="loading" border stripe>
         <el-table-column prop="id" label="审批ID" width="80" />
         <el-table-column label="业务类型" width="120">
           <template #default="{ row }">

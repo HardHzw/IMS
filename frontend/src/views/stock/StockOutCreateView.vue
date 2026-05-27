@@ -1,5 +1,5 @@
 ﻿<template>
-  <div class="page-container">
+  <div class="page-container" v-animate-card>
     <PageHeader title="新建出库单" show-back />
 
     <el-card>
@@ -42,10 +42,6 @@
           <span>合计金额：<strong class="text-accent">¥{{ totalAmount.toFixed(2) }}</strong></span>
         </div>
       </template>
-
-      <div class="barcode-area">
-        <BarcodeInput @scan="onBarcodeScan" style="width: 300px" />
-      </div>
 
       <el-table :data="form.items" border stripe class="form-actions-inline">
         <el-table-column label="商品" min-width="200">
@@ -115,7 +111,6 @@ import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
-import BarcodeInput from '@/components/common/BarcodeInput.vue'
 import { stockOutApi } from '@/api/stock'
 import { warehouseApi, type Warehouse } from '@/api/warehouse'
 import { productApi, type Product } from '@/api/products'
@@ -208,27 +203,6 @@ async function onProductSelect(productId: number, index: number) {
   }
 }
 
-async function onBarcodeScan(barcode: string) {
-  try {
-    const res = await request.get('/products/search', { params: { barcode } })
-    const products = (res.data.data as { records?: Product[] } | Product[])
-    const list = (products as { records?: Product[] })?.records ?? (products as Product[]) ?? []
-    if (list.length === 0) {
-      ElMessage.warning('未找到对应商品')
-      return
-    }
-    const product = list[0]
-    form.items.push({
-      ...createEmptyItem(),
-      productId: product.id ?? null,
-      productCode: product.productCode,
-      productName: product.name
-    })
-  } catch {
-    ElMessage.error('条码查询失败')
-  }
-}
-
 async function fetchOptions() {
   try {
     const res = await warehouseApi.list({ page: 1, pageSize: 100 })
@@ -293,9 +267,5 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
-
-.barcode-area {
-  padding-bottom: 8px;
 }
 </style>

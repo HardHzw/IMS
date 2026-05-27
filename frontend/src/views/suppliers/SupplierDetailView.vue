@@ -1,5 +1,5 @@
-<template>
-  <div class="page-container">
+﻿<template>
+  <div class="page-container" v-animate-card>
     <PageHeader title="供应商详情" show-back />
 
     <el-card>

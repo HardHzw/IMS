@@ -2,7 +2,7 @@
   <div class="stock-overview">
     <PageHeader title="库存总览">
       <template #actions>
-        <el-button type="primary" @click="handleExport">
+        <el-button type="primary" @click="handleExport" v-ripple>
           <el-icon><Download /></el-icon> 导出
         </el-button>
       </template>
@@ -34,14 +34,14 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchData">搜索</el-button>
+          <el-button type="primary" @click="fetchData" v-ripple>搜索</el-button>
           <el-button @click="resetSearch">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="table-card">
-      <el-table :data="tableData" v-loading="loading" stripe>
+      <el-table v-liquid-row :data="tableData" v-loading="loading" stripe>
         <el-table-column prop="productCode" label="商品编码" width="140" />
         <el-table-column prop="productName" label="商品名称" min-width="160" />
         <el-table-column prop="warehouseName" label="仓库" width="140" />
@@ -138,8 +138,8 @@ async function fetchOptions() {
     ])
     const whData = whRes.data.data as { records?: Warehouse[] } | Warehouse[]
     warehouseOptions.value = (whData as { records?: Warehouse[] })?.records ?? (whData as Warehouse[]) ?? []
-    const catData = catRes.data.data as Category[]
-    categoryOptions.value = catData ?? []
+    const catInner = catRes.data.data as { records?: Category[] } | Category[]
+    categoryOptions.value = (catInner as { records?: Category[] })?.records ?? (catInner as Category[]) ?? []
   } catch { /* handled by interceptor */ }
 }
 

@@ -1,14 +1,14 @@
 <template>
-  <div class="page-container">
+  <div class="page-container" ref="containerRef">
     <div class="page-header">
       <h2>仓库管理</h2>
-      <el-button type="primary" @click="handleCreate">
+      <el-button type="primary" @click="handleCreate" v-ripple>
         <el-icon><Plus /></el-icon> 新增仓库
       </el-button>
     </div>
 
     <el-card>
-      <el-table :data="tableData" v-loading="loading" border stripe>
+      <el-table v-liquid-row :data="tableData" v-loading="loading" border stripe>
         <el-table-column prop="code" label="仓库编码" width="140" />
         <el-table-column prop="name" label="仓库名称" min-width="160" />
         <el-table-column prop="address" label="地址" min-width="200">
@@ -23,8 +23,8 @@
         </el-table-column>
         <el-table-column prop="status" label="状态" width="100">
           <template #default="{ row }">
-            <el-tag :type="row.status === 'ENABLED' ? 'success' : 'danger'" size="small">
-              {{ row.status === 'ENABLED' ? '启用' : '停用' }}
+            <el-tag :type="row.status === 'ACTIVE' ? 'success' : 'danger'" size="small">
+              {{ row.status === 'ACTIVE' ? '启用' : '停用' }}
             </el-tag>
           </template>
         </el-table-column>
@@ -75,14 +75,14 @@
         </el-row>
         <el-form-item label="状态" prop="status">
           <el-select v-model="form.status" placeholder="请选择状态" style="width: 100%">
-            <el-option label="启用" value="ENABLED" />
+            <el-option label="启用" value="ACTIVE" />
             <el-option label="停用" value="DISABLED" />
           </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitForm" :loading="submitting">保存</el-button>
+        <el-button type="primary" @click="submitForm" :loading="submitting" v-ripple>保存</el-button>
       </template>
     </el-dialog>
   </div>
@@ -94,6 +94,9 @@ import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { warehouseApi, type Warehouse } from '@/api/warehouse'
 import { showConfirm } from '@/components/common/ConfirmDialog'
+import gsap from 'gsap'
+
+const containerRef = ref<HTMLElement>()
 
 const tableData = ref<Warehouse[]>([])
 const loading = ref(false)
@@ -110,7 +113,7 @@ const defaultForm = (): Warehouse => ({
   address: '',
   managerName: '',
   phone: '',
-  status: 'ENABLED'
+  status: 'ACTIVE'
 })
 
 const form = reactive<Warehouse>(defaultForm())
@@ -148,6 +151,7 @@ function handleEdit(row: Warehouse) {
   isEdit.value = true
   editId.value = row.id ?? null
   dialogTitle.value = '编辑仓库'
+  formRef.value?.resetFields()
   Object.assign(form, {
     code: row.code,
     name: row.name,
@@ -199,5 +203,13 @@ async function handleDelete(row: Warehouse) {
 
 onMounted(() => {
   fetchData()
+
+  if (containerRef.value) {
+    const cards = containerRef.value.querySelectorAll('.el-card')
+    gsap.fromTo(cards,
+      { opacity: 0, y: 20 },
+      { opacity: 1, y: 0, duration: 0.4, stagger: 0.1, ease: 'power2.out', delay: 0.25 },
+    )
+  }
 })
 </script>

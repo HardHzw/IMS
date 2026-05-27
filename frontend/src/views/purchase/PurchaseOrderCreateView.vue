@@ -1,5 +1,5 @@
 ﻿<template>
-  <div class="page-container">
+  <div class="page-container" v-animate-card>
     <PageHeader title="新建采购单" show-back />
 
     <el-card>

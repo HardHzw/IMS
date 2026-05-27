@@ -1,8 +1,8 @@
 ﻿<template>
-  <div class="page-container">
+  <div class="page-container" ref="containerRef">
     <div class="page-header">
       <h2>商品列表</h2>
-      <el-button type="primary" @click="handleCreate">
+      <el-button type="primary" @click="handleCreate" v-ripple>
         <el-icon><Plus /></el-icon> 新增商品
       </el-button>
     </div>
@@ -14,7 +14,7 @@
           <el-input v-model="searchForm.keyword" placeholder="商品编码/名称" clearable />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchData">搜索</el-button>
+          <el-button type="primary" @click="fetchData" v-ripple>搜索</el-button>
           <el-button @click="resetSearch">重置</el-button>
         </el-form-item>
       </el-form>
@@ -22,7 +22,7 @@
 
     <!-- Table -->
     <el-card class="page-card">
-      <el-table :data="tableData" v-loading="loading" border stripe>
+      <el-table v-liquid-row :data="tableData" v-loading="loading" border stripe>
         <el-table-column prop="productCode" label="商品编码" width="140" />
         <el-table-column prop="name" label="商品名称" min-width="160" />
         <el-table-column prop="categoryName" label="分类" width="120" />
@@ -120,19 +120,21 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitForm" :loading="submitting">保存</el-button>
+        <el-button type="primary" @click="submitForm" :loading="submitting" v-ripple>保存</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, nextTick } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { productApi, categoryApi, brandApi, type Product, type Category, type Brand } from '@/api/products'
 import { showConfirm } from '@/components/common/ConfirmDialog'
+import gsap from 'gsap'
 
+const containerRef = ref<HTMLElement>()
 const tableData = ref<Product[]>([])
 const loading = ref(false)
 const dialogVisible = ref(false)
@@ -158,8 +160,8 @@ const pagination = reactive({
 const defaultForm = (): Product => ({
   productCode: '',
   name: '',
-  categoryId: 0,
-  brandId: 0,
+  categoryId: undefined as unknown as number,
+  brandId: undefined as unknown as number,
   unit: '',
   specs: '',
   description: '',
@@ -172,8 +174,8 @@ const form = reactive<Product>(defaultForm())
 const rules: FormRules = {
   productCode: [{ required: true, message: '请输入商品编码', trigger: 'blur' }],
   name: [{ required: true, message: '请输入商品名称', trigger: 'blur' }],
-  categoryId: [{ required: true, message: '请选择分类', trigger: 'change' }],
-  brandId: [{ required: true, message: '请选择品牌', trigger: 'change' }],
+  categoryId: [{ required: true, message: '请选择分类', trigger: 'change', type: 'number' }],
+  brandId: [{ required: true, message: '请选择品牌', trigger: 'change', type: 'number' }],
   unit: [{ required: true, message: '请输入单位', trigger: 'blur' }]
 }
 
@@ -190,8 +192,8 @@ async function fetchData() {
       tableData.value = innerData.records ?? (innerData as unknown as Product[])
       pagination.total = innerData.total ?? 0
     }
-  } catch {
-    // handled by interceptor
+  } catch (e) {
+    console.error('Failed to fetch products:', e)
   } finally {
     loading.value = false
   }
@@ -209,12 +211,12 @@ async function fetchOptions() {
       categoryApi.list(),
       brandApi.list({})
     ])
-    const catData = catRes.data.data as Category[]
-    categoryOptions.value = catData ?? []
+    const catInner = catRes.data.data as { records?: Category[] } | Category[]
+    categoryOptions.value = (catInner as { records?: Category[] })?.records ?? (catInner as Category[]) ?? []
     const brandInner = brandRes.data.data as { records?: Brand[] } | Brand[]
     brandOptions.value = (brandInner as { records?: Brand[] })?.records ?? (brandInner as Brand[]) ?? []
-  } catch {
-    // handled by interceptor
+  } catch (e) {
+    console.error('Failed to fetch options:', e)
   }
 }
 
@@ -231,6 +233,7 @@ function handleEdit(row: Product) {
   isEdit.value = true
   editId.value = row.id ?? null
   dialogTitle.value = '编辑商品'
+  formRef.value?.resetFields()
   Object.assign(form, {
     productCode: row.productCode,
     name: row.name,
@@ -261,8 +264,8 @@ async function submitForm() {
     }
     dialogVisible.value = false
     fetchData()
-  } catch {
-    // handled by interceptor
+  } catch (e) {
+    console.error('Failed to submit product form:', e)
   } finally {
     submitting.value = false
   }
@@ -278,13 +281,22 @@ async function handleDelete(row: Product) {
     await productApi.delete(row.id!)
     ElMessage.success('删除成功')
     fetchData()
-  } catch {
-    // handled by interceptor
+  } catch (e) {
+    console.error('Failed to delete product:', e)
   }
 }
 
 onMounted(() => {
   fetchData()
   fetchOptions()
+
+  // GSAP staggered card entrance
+  if (containerRef.value) {
+    const cards = containerRef.value.querySelectorAll('.el-card')
+    gsap.fromTo(cards,
+      { opacity: 0, y: 20 },
+      { opacity: 1, y: 0, duration: 0.4, stagger: 0.1, ease: 'power2.out', delay: 0.25 },
+    )
+  }
 })
 </script>

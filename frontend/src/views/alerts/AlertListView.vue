@@ -1,5 +1,5 @@
 ﻿<template>
-  <div class="page-container">
+  <div class="page-container" v-animate-card>
     <PageHeader title="库存预警" />
 
     <el-card>
@@ -21,14 +21,14 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchData">搜索</el-button>
+          <el-button type="primary" @click="fetchData" v-ripple>搜索</el-button>
           <el-button @click="resetSearch">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="page-card">
-      <el-table :data="tableData" v-loading="loading" border stripe>
+      <el-table v-liquid-row :data="tableData" v-loading="loading" border stripe>
         <el-table-column prop="warehouseName" label="仓库" width="140" />
         <el-table-column prop="productName" label="商品" min-width="160" />
         <el-table-column label="预警类型" width="120">

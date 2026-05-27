@@ -1,5 +1,5 @@
-<template>
-  <div class="page-container">
+﻿<template>
+  <div class="page-container" v-animate-card>
     <PageHeader title="系统配置" />
 
     <el-card>

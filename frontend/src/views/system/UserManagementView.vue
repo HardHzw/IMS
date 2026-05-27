@@ -1,15 +1,15 @@
 ﻿<template>
-  <div class="page-container">
+  <div class="page-container" v-animate-card>
     <PageHeader title="用户管理">
       <template #actions>
-        <el-button type="primary" @click="handleCreate">
+        <el-button type="primary" @click="handleCreate" v-ripple>
           <el-icon><Plus /></el-icon> 新增用户
         </el-button>
       </template>
     </PageHeader>
 
     <el-card>
-      <el-table :data="tableData" v-loading="loading" border stripe>
+      <el-table v-liquid-row :data="tableData" v-loading="loading" border stripe>
         <el-table-column prop="username" label="用户名" width="140" />
         <el-table-column prop="realName" label="姓名" width="120" />
         <el-table-column prop="email" label="邮箱" min-width="180" />
@@ -66,7 +66,7 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitForm" :loading="submitting">保存</el-button>
+        <el-button type="primary" @click="submitForm" :loading="submitting" v-ripple>保存</el-button>
       </template>
     </el-dialog>
 
@@ -84,7 +84,7 @@
       </el-form>
       <template #footer>
         <el-button @click="resetPwdVisible = false">取消</el-button>
-        <el-button type="primary" @click="confirmResetPwd" :loading="resetting">确认</el-button>
+        <el-button type="primary" @click="confirmResetPwd" :loading="resetting" v-ripple>确认</el-button>
       </template>
     </el-dialog>
   </div>

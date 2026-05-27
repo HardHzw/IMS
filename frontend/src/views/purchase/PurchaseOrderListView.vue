@@ -1,8 +1,8 @@
 ﻿<template>
-  <div class="page-container">
+  <div class="page-container" ref="containerRef">
     <PageHeader title="采购订单">
       <template #actions>
-        <el-button type="primary" @click="$router.push('/purchase/orders/create')">
+        <el-button type="primary" @click="$router.push('/purchase/orders/create')" v-ripple>
           <el-icon><Plus /></el-icon> 新建采购单
         </el-button>
       </template>
@@ -33,22 +33,20 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchData">搜索</el-button>
+          <el-button type="primary" @click="fetchData" v-ripple>搜索</el-button>
           <el-button @click="resetSearch">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="page-card">
-      <el-table :data="tableData" v-loading="loading" border stripe>
+      <el-table v-liquid-row :data="tableData" v-loading="loading" border stripe>
         <el-table-column prop="orderNo" label="订单编号" min-width="160" />
         <el-table-column prop="supplierName" label="供应商" width="140" />
         <el-table-column prop="warehouseName" label="仓库" width="140" />
         <el-table-column label="状态" width="100">
           <template #default="{ row }">
-            <el-tag :type="statusType(row.status)" size="small">
-              {{ statusLabel(row.status) }}
-            </el-tag>
+            <StatusTag :status="row.status as string" />
           </template>
         </el-table-column>
         <el-table-column prop="totalAmount" label="金额" width="120" />
@@ -78,13 +76,11 @@
           </template>
         </el-table-column>
       </el-table>
-      <el-pagination
-        v-model:current-page="pagination.page"
+      <TablePagination
+        v-model:page="pagination.page"
         v-model:page-size="pagination.pageSize"
         :total="pagination.total"
-        layout="total, sizes, prev, pager, next, jumper"
         @change="fetchData"
-        class="table-pagination"
       />
     </el-card>
   </div>
@@ -95,8 +91,14 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import StatusTag from '@/components/common/StatusTag.vue'
+import TablePagination from '@/components/common/TablePagination.vue'
 import { purchaseOrderApi } from '@/api/purchase'
 import { supplierApi, type Supplier } from '@/api/supplier'
+import { statusLabel } from '@/utils/status'
+import gsap from 'gsap'
+
+const containerRef = ref<HTMLElement>()
 import { showConfirm } from '@/components/common/ConfirmDialog'
 
 const tableData = ref<Record<string, unknown>[]>([])
@@ -114,28 +116,6 @@ const pagination = reactive({
   pageSize: 10,
   total: 0
 })
-
-function statusType(status: string): string {
-  const map: Record<string, string> = {
-    DRAFT: 'info',
-    SUBMITTED: 'warning',
-    APPROVED: 'primary',
-    RECEIVED: 'success',
-    CANCELLED: 'danger'
-  }
-  return map[status] ?? 'info'
-}
-
-function statusLabel(status: string): string {
-  const map: Record<string, string> = {
-    DRAFT: '草稿',
-    SUBMITTED: '已提交',
-    APPROVED: '已审批',
-    RECEIVED: '已收货',
-    CANCELLED: '已取消'
-  }
-  return map[status] ?? status
-}
 
 async function fetchData() {
   loading.value = true
@@ -211,5 +191,13 @@ async function fetchSuppliers() {
 onMounted(() => {
   fetchData()
   fetchSuppliers()
+
+  if (containerRef.value) {
+    const cards = containerRef.value.querySelectorAll('.el-card')
+    gsap.fromTo(cards,
+      { opacity: 0, y: 20 },
+      { opacity: 1, y: 0, duration: 0.4, stagger: 0.1, ease: 'power2.out', delay: 0.25 },
+    )
+  }
 })
 </script>

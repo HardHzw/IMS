@@ -2,7 +2,7 @@
   <div class="report-page">
     <PageHeader title="出入库报表">
       <template #actions>
-        <el-button type="primary" @click="handleExport">
+        <el-button type="primary" @click="handleExport" v-ripple>
           <el-icon><Download /></el-icon> 导出
         </el-button>
       </template>
@@ -31,7 +31,7 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchData">查询</el-button>
+          <el-button type="primary" @click="fetchData" v-ripple>查询</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -53,7 +53,7 @@
 
     <el-card class="table-card">
       <SkeletonCard v-if="loading" variant="table" :rows="5" :cols="5" />
-      <el-table v-else :data="tableData" stripe>
+      <el-table v-liquid-row v-else :data="tableData" stripe>
         <el-table-column prop="date" label="日期" width="180" />
         <el-table-column prop="productCode" label="商品编码" width="140" />
         <el-table-column prop="productName" label="商品名称" min-width="160" />
