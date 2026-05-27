@@ -1,51 +1,244 @@
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
+/* ===== Vue Transitions: Animation System v2 ===== */
 
+/* Fade */
+.fade-enter-active { transition: opacity 0.2s ease-out; }
+.fade-leave-active { transition: opacity 0.15s ease-in; }
+.fade-enter-from,
+.fade-leave-to { opacity: 0; }
+
+/* Slide-fade */
 .slide-fade-enter-active {
-  transition: all 0.3s ease-out;
+  transition: all 0.3s var(--ease-editorial);
 }
 .slide-fade-leave-active {
   transition: all 0.2s ease-in;
 }
 .slide-fade-enter-from,
 .slide-fade-leave-to {
-  transform: translateX(20px);
+  transform: translateX(16px);
   opacity: 0;
 }
 
-/* scale-in for modals/dialogs */
+/* Scale for modals/dialogs — upgraded to spring */
 .scale-enter-active {
-  transition: all 0.25s ease-out;
+  transition: all 0.45s var(--ease-spring-soft);
 }
 .scale-leave-active {
   transition: all 0.15s ease-in;
 }
 .scale-enter-from,
 .scale-leave-to {
-  transform: scale(0.95);
+  transform: scale(0.88);
   opacity: 0;
 }
 
-/* stagger list entrance */
+/* Stagger list entrance */
 .list-enter-active {
-  transition: all 0.3s ease-out;
+  transition: all 0.4s var(--ease-editorial);
 }
 .list-enter-from {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(12px);
 }
 
-/* reduced motion */
+/* ===== L1: Editorial Page Transitions ===== */
+
+/* Forward: clip-path reveal left-to-right */
+.page-forward-enter-active {
+  transition: clip-path 0.5s var(--ease-editorial);
+}
+.page-forward-leave-active {
+  transition: clip-path 0.25s var(--ease-editorial), opacity 0.2s ease-in;
+}
+.page-forward-enter-from {
+  clip-path: inset(0 100% 0 0);
+}
+.page-forward-enter-to {
+  clip-path: inset(0 0 0 0);
+}
+.page-forward-leave-from {
+  clip-path: inset(0 0 0 0);
+  opacity: 1;
+}
+.page-forward-leave-to {
+  clip-path: inset(0 0 0 100%);
+  opacity: 0;
+}
+
+/* Back: clip-path reveal right-to-left */
+.page-back-enter-active {
+  transition: clip-path 0.5s var(--ease-editorial);
+}
+.page-back-leave-active {
+  transition: clip-path 0.25s var(--ease-editorial), opacity 0.2s ease-in;
+}
+.page-back-enter-from {
+  clip-path: inset(0 0 0 100%);
+}
+.page-back-enter-to {
+  clip-path: inset(0 0 0 0);
+}
+.page-back-leave-from {
+  clip-path: inset(0 0 0 0);
+  opacity: 1;
+}
+.page-back-leave-to {
+  clip-path: inset(0 100% 0 0);
+  opacity: 0;
+}
+
+/* ===== L2: Liquid Keyframes ===== */
+
+@keyframes liquidWaveIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(16px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes liquidRowIn {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes liquidSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===== L1: Editorial Keyframes ===== */
+
+@keyframes accentBarReveal {
+  from { width: 0; }
+  to   { width: 80px; }
+}
+
+@keyframes editorialReveal {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes maskReveal {
+  from { clip-path: inset(0 0 100% 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+
+/* ===== L3: Spring Keyframes ===== */
+
+@keyframes springPopIn {
+  from { opacity: 0; transform: scale(0.5) rotate(-8deg); }
+  to   { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes springBounceIn {
+  0%   { opacity: 0; transform: scale(0.3); }
+  50%  { opacity: 1; transform: scale(1.08); }
+  70%  { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+
+/* ===== L4: Micro Keyframes ===== */
+
+@keyframes rippleExpand {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+@keyframes drawCheck {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes flipIn {
+  from { transform: rotateX(90deg); opacity: 0; }
+  to   { transform: rotateX(0deg); opacity: 1; }
+}
+
+@keyframes inputGlow {
+  0%   { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.3); }
+  50%  { box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12); }
+  100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+}
+
+@keyframes rowShine {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes floatEnhanced {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30%      { transform: translateY(-10px) scale(1.04); }
+  60%      { transform: translateY(-3px) scale(1.01); }
+  85%      { transform: translateY(-6px) scale(1.02); }
+}
+
+@keyframes tagPopIn {
+  from { opacity: 0; transform: scale(0.8); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes shimmerSweep {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes iconBounce {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+/* ===== Applied Micro Animations ===== */
+
+.empty-state .el-icon,
+.el-empty__image {
+  animation: floatEnhanced 4s var(--ease-editorial) infinite;
+}
+
+.el-tag {
+  animation: tagPopIn 0.3s var(--ease-spring-soft) both;
+}
+
+.el-menu-item:hover .el-icon,
+.el-sub-menu__title:hover .el-icon {
+  animation: iconBounce 0.4s var(--ease-spring-soft);
+}
+
+/* ===== Reduced motion ===== */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .page-forward-enter-active,
+  .page-back-enter-active {
+    transition: opacity 0.15s ease-out !important;
   }
 }

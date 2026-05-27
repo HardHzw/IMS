@@ -1,0 +1,117 @@
+/* ===== L4: Micro-interaction Styles ===== */
+
+/* Ripple effect */
+.ripple-container {
+  position: relative;
+  overflow: hidden;
+}
+
+.ripple-effect {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(99, 102, 241, 0.2);
+  transform: scale(0);
+  animation: rippleExpand 0.6s ease-out;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* SVG checkmark draw */
+.draw-check {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+}
+
+.draw-check.is-drawn {
+  animation: drawCheck 0.35s var(--ease-snap) forwards;
+}
+
+/* Flip tag — status transition */
+.flip-tag {
+  perspective: 600px;
+}
+
+.flip-tag-inner {
+  transition: transform 0.4s var(--ease-spring-soft);
+  transform-style: preserve-3d;
+}
+
+.flip-tag.is-flipped .flip-tag-inner {
+  transform: rotateX(360deg);
+}
+
+/* Input focus glow */
+.input-glow {
+  transition: box-shadow 0.3s var(--ease-liquid);
+}
+
+.input-glow:focus-within {
+  animation: inputGlow 1.5s var(--ease-liquid) infinite;
+}
+
+/* Table row hover shine */
+.row-shine {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(99, 102, 241, 0.04) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  transition: background-position 0s;
+}
+
+.row-shine:hover {
+  animation: rowShine 0.8s var(--ease-liquid);
+}
+
+/* Button shine sweep */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.3) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%) skewX(-20deg);
+}
+
+.btn-shine:hover::after {
+  animation: rowShine 0.7s var(--ease-liquid);
+}
+
+/* Elastic switch */
+.el-switch.is-checked .el-switch__core .el-switch__action {
+  transition: left 0.35s var(--ease-spring-soft) !important;
+}
+
+/* Notification slide with spring */
+@keyframes notifySpringIn {
+  from {
+    opacity: 0;
+    transform: translateX(60px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes msgSpringUp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
