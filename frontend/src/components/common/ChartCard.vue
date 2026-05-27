@@ -16,6 +16,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { neonTheme } from '@/utils/chartTheme'
+import gsap from 'gsap'
 
 const props = withDefaults(defineProps<{
   title?: string
@@ -40,10 +42,17 @@ async function initChart() {
   try {
     const echarts = await import('echarts')
     if (!chartRef.value) return
-    chart = echarts.init(chartRef.value)
+    echarts.registerTheme?.('neon', neonTheme)
+    chart = echarts.init(chartRef.value, 'neon')
     chart.setOption(props.options)
     resizeObserver = new ResizeObserver(() => { chart?.resize() })
     resizeObserver.observe(chartRef.value)
+
+    // L1 chart draw-in
+    gsap.fromTo(chartRef.value,
+      { opacity: 0, scale: 0.94, filter: 'blur(8px)' },
+      { opacity: 1, scale: 1, filter: 'blur(0)', duration: 0.8, ease: 'expo.out', delay: 0.1 },
+    )
   } catch (e) {
     // retry once on init failure
     if (initAttempts++ < 1) {
@@ -68,14 +77,19 @@ watch(() => props.options, (opts) => {
 
 <style scoped>
 .chart-card {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   overflow: hidden;
-  transition: box-shadow var(--transition-normal);
+  transition: all var(--transition-normal);
+  box-shadow: var(--shadow-card);
 }
+
 .chart-card:hover {
-  box-shadow: var(--shadow-md);
+  border-color: var(--glass-border-hover);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .chart-card__header {
@@ -117,7 +131,11 @@ watch(() => props.options, (opts) => {
 
 .chart-skeleton__bar {
   flex: 1;
-  background: linear-gradient(180deg, var(--color-border) 0%, var(--color-border-light) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(99, 102, 241, 0.08) 0%,
+    rgba(99, 102, 241, 0.02) 100%
+  );
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   min-height: 20%;
   animation: chartPulse 1.5s ease-in-out infinite;

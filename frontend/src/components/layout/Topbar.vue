@@ -1,11 +1,11 @@
 <template>
-  <div class="topbar">
+  <div class="topbar" ref="topbarRef">
     <div class="topbar-left">
-      <el-icon class="collapse-btn" @click="appStore.toggleSidebar()">
+      <el-icon class="collapse-btn" @click="appStore.toggleSidebar()" ref="collapseBtn" v-ripple>
         <Fold v-if="!appStore.sidebarCollapsed" />
         <Expand v-else />
       </el-icon>
-      <el-breadcrumb separator="/">
+      <el-breadcrumb separator="/" ref="breadcrumbRef">
         <el-breadcrumb-item
           v-for="(item, index) in appStore.breadcrumbs"
           :key="index"
@@ -15,7 +15,7 @@
         </el-breadcrumb-item>
       </el-breadcrumb>
     </div>
-    <div class="topbar-right">
+    <div class="topbar-right" ref="topbarRight">
       <el-tooltip
         :content="appStore.darkMode ? '切换亮色模式' : '切换暗色模式'"
         placement="bottom"
@@ -24,7 +24,8 @@
           class="theme-toggle"
           :icon="appStore.darkMode ? Sunny : Moon"
           circle
-          @click="appStore.toggleDarkMode()"
+          @click="handleThemeToggle"
+          ref="themeBtnRef"
         />
       </el-tooltip>
       <el-dropdown trigger="click" @command="handleCommand">
@@ -45,14 +46,39 @@
 </template>
 
 <script setup lang="ts">
+import { ref, onMounted } from 'vue'
 import { Moon, Sunny } from '@element-plus/icons-vue'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
+import gsap from 'gsap'
 
 const appStore = useAppStore()
 const authStore = useAuthStore()
 const router = useRouter()
+
+const topbarRef = ref<HTMLElement>()
+const breadcrumbRef = ref<HTMLElement>()
+const topbarRight = ref<HTMLElement>()
+const collapseBtn = ref<HTMLElement>()
+const themeBtnRef = ref<HTMLElement>()
+
+function handleThemeToggle() {
+  const btn = themeBtnRef.value
+  if (btn) {
+    gsap.to(btn, {
+      rotate: 360,
+      scale: 0.8,
+      duration: 0.6,
+      ease: 'elastic.out(1, 0.5)',
+      onComplete: () => {
+        appStore.toggleDarkMode()
+      },
+    })
+  } else {
+    appStore.toggleDarkMode()
+  }
+}
 
 async function handleCommand(command: string): Promise<void> {
   if (command === 'logout') {
@@ -60,6 +86,28 @@ async function handleCommand(command: string): Promise<void> {
     router.push('/login')
   }
 }
+
+onMounted(() => {
+  if (topbarRef.value) {
+    gsap.fromTo(topbarRef.value,
+      { opacity: 0, y: -24 },
+      { opacity: 1, y: 0, duration: 0.6, ease: 'cubic-bezier(0.76, 0, 0.24, 1)' },
+    )
+  }
+
+  if (topbarRight.value) {
+    gsap.fromTo(topbarRight.value.children,
+      { opacity: 0, y: -12, scale: 0.9 },
+      {
+        opacity: 1, y: 0, scale: 1,
+        duration: 0.4,
+        stagger: 0.1,
+        ease: 'elastic.out(1, 0.5)',
+        delay: 0.2,
+      },
+    )
+  }
+})
 </script>
 
 <style scoped lang="scss">
@@ -78,10 +126,14 @@ async function handleCommand(command: string): Promise<void> {
       font-size: 20px;
       cursor: pointer;
       color: var(--color-text-secondary);
-      transition: color var(--transition-fast);
+      transition: color var(--transition-fast), text-shadow var(--transition-fast);
+      padding: var(--space-2);
+      border-radius: var(--radius-md);
 
       &:hover {
-        color: var(--color-accent);
+        color: var(--color-primary);
+        text-shadow: var(--glow-cyan);
+        background: rgba(0, 229, 255, 0.06);
       }
     }
   }
@@ -89,30 +141,39 @@ async function handleCommand(command: string): Promise<void> {
   .topbar-right {
     display: flex;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-3);
 
     .theme-toggle {
       color: var(--color-text-secondary);
-      transition: color var(--transition-fast);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(8px) saturate(var(--glass-saturate));
+      transition: all var(--transition-fast);
 
       &:hover {
-        color: var(--color-accent);
+        color: var(--color-primary);
+        border-color: var(--glass-border-hover);
+        background: var(--color-primary-subtle);
       }
     }
 
     .user-info {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       cursor: pointer;
       color: var(--color-text-primary);
       font-size: var(--text-sm);
-      padding: var(--space-1) var(--space-2);
-      border-radius: var(--radius-md);
-      transition: background var(--transition-fast);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(8px) saturate(var(--glass-saturate));
+      transition: all var(--transition-fast);
 
       &:hover {
-        background: var(--color-surface-hover);
+        border-color: var(--glass-border-hover);
+        background: var(--color-primary-subtle);
       }
     }
   }
