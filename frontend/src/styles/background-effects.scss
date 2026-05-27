@@ -1,0 +1,111 @@
+/* ===== Background Effects: Animation System v2 ===== */
+
+/* Subtle noise texture — lowered opacity for cleaner light mode */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.012;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 256px 256px;
+}
+
+/* Dot grid with center diffusion */
+.bg-grid::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse 60% 60% at 50% 40%, black 40%, transparent 80%);
+}
+
+/* Grid diffuse-in animation for login page */
+.bg-grid-diffuse::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(99, 102, 241, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(circle at 50% 50%, black 0%, transparent 70%);
+  animation: gridDiffuse 1.2s var(--ease-editorial) both;
+}
+
+@keyframes gridDiffuse {
+  from {
+    mask-image: radial-gradient(circle at 50% 50%, black 0%, transparent 0%);
+  }
+  to {
+    mask-image: radial-gradient(circle at 50% 50%, black 40%, transparent 70%);
+  }
+}
+
+/* Ambient light — enhanced multi-source blend */
+.bg-ambient::before {
+  content: '';
+  position: fixed;
+  top: -50%;
+  right: -30%;
+  width: 120vw;
+  height: 120vw;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 80% 15%, rgba(99, 102, 241, 0.04) 0%, transparent 45%),
+    radial-gradient(circle at 15% 75%, rgba(245, 158, 11, 0.03) 0%, transparent 40%),
+    radial-gradient(circle at 60% 60%, rgba(139, 92, 246, 0.02) 0%, transparent 35%);
+  animation: ambientShift 25s var(--ease-liquid) infinite alternate;
+}
+
+@keyframes ambientShift {
+  0%   { transform: translate(0, 0) scale(1); }
+  33%  { transform: translate(-4%, 3%) scale(1.06); }
+  66%  { transform: translate(3%, -2%) scale(1.03); }
+  100% { transform: translate(2%, -4%) scale(1.04); }
+}
+
+/* Orbital gradient ring for decorative pages */
+.bg-orbital::after {
+  content: '';
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 800px;
+  height: 800px;
+  z-index: -1;
+  pointer-events: none;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(99, 102, 241, 0.03) 60deg,
+    transparent 120deg,
+    rgba(139, 92, 246, 0.02) 180deg,
+    transparent 240deg,
+    rgba(245, 158, 11, 0.02) 300deg,
+    transparent 360deg
+  );
+  border-radius: 50%;
+  animation: orbitalSpin 40s linear infinite;
+}
+
+@keyframes orbitalSpin {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .bg-ambient::before,
+  .bg-orbital::after,
+  .bg-grid-diffuse::before {
+    animation: none !important;
+  }
+}
