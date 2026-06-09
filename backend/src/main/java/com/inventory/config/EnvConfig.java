@@ -19,6 +19,9 @@ public class EnvConfig {
         try {
             File envFile = new File(".env");
             if (!envFile.exists()) {
+                envFile = new File("backend/.env");
+            }
+            if (!envFile.exists()) {
                 envFile = new File("../.env");
             }
             if (envFile.exists()) {

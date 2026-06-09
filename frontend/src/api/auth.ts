@@ -8,7 +8,6 @@ export interface LoginRequest {
 export interface UserInfo {
   id: number
   username: string
-  roles: string[]
 }
 
 export const authApi = {

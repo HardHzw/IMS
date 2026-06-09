@@ -23,7 +23,7 @@ public class TransferController {
     private final TransferService transferService;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PageResult<StockTransfer>>> list(
+    public ResponseEntity<ApiResponse<PageResult<Map<String, Object>>>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize) {
         return ResponseEntity.ok(ApiResponse.ok(transferService.list(page, pageSize)));
@@ -31,18 +31,15 @@ public class TransferController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getById(@PathVariable Long id) {
-        StockTransfer transfer = transferService.getById(id);
-        List<StockTransferItem> items = transferService.getItems(id);
-        Map<String, Object> data = new HashMap<>();
-        data.put("transfer", transfer);
-        data.put("items", items);
-        return ResponseEntity.ok(ApiResponse.ok(data));
+        return ResponseEntity.ok(ApiResponse.ok(transferService.getDetail(id)));
     }
 
     @PostMapping
     public ResponseEntity<ApiResponse<StockTransfer>> create(@RequestBody TransferRequest request) {
         StockTransfer transfer = new StockTransfer();
-        transfer.setTransferCode(request.getTransferCode());
+        transfer.setTransferCode(request.getTransferCode() != null && !request.getTransferCode().isEmpty()
+                ? request.getTransferCode()
+                : "TR-" + System.currentTimeMillis());
         transfer.setSourceWarehouseId(request.getSourceWarehouseId());
         transfer.setTargetWarehouseId(request.getTargetWarehouseId());
         transfer.setNotes(request.getNotes());

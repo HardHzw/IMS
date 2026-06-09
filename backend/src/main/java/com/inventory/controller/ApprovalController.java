@@ -1,7 +1,6 @@
 package com.inventory.controller;
 
 import com.inventory.dto.ApiResponse;
-import com.inventory.entity.ApprovalNode;
 import com.inventory.service.ApprovalService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -20,14 +19,14 @@ public class ApprovalController {
     private final ApprovalService approvalService;
 
     @GetMapping("/pending")
-    public ResponseEntity<ApiResponse<List<ApprovalNode>>> getPending(
+    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getPending(
             @RequestParam(name = "userId", required = false) Long userId) {
         Long uid = userId != null ? userId : getCurrentUserId();
         return ResponseEntity.ok(ApiResponse.ok(approvalService.getPending(uid)));
     }
 
     @GetMapping("/processed")
-    public ResponseEntity<ApiResponse<List<ApprovalNode>>> getProcessed(
+    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getProcessed(
             @RequestParam(name = "userId", required = false) Long userId) {
         Long uid = userId != null ? userId : getCurrentUserId();
         return ResponseEntity.ok(ApiResponse.ok(approvalService.getProcessed(uid)));
@@ -45,7 +44,7 @@ public class ApprovalController {
     public ResponseEntity<ApiResponse<?>> approve(
             @PathVariable Long nodeId,
             @RequestBody Map<String, Object> request) {
-        Long userId = toLong(request.get("userId"));
+        Long userId = getCurrentUserId();
         String comment = (String) request.getOrDefault("comment", "");
         approvalService.approve(nodeId, userId, comment);
         return ResponseEntity.ok(ApiResponse.ok());
@@ -55,7 +54,7 @@ public class ApprovalController {
     public ResponseEntity<ApiResponse<?>> reject(
             @PathVariable Long nodeId,
             @RequestBody Map<String, Object> request) {
-        Long userId = toLong(request.get("userId"));
+        Long userId = getCurrentUserId();
         String comment = (String) request.getOrDefault("comment", "");
         approvalService.reject(nodeId, userId, comment);
         return ResponseEntity.ok(ApiResponse.ok());

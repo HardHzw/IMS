@@ -9,7 +9,6 @@ import com.inventory.service.UserManagementService;
 import javax.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -22,7 +21,6 @@ public class UserController {
     private final UserManagementService userManagementService;
 
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<PageResult<UserDto>>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize) {
@@ -30,19 +28,16 @@ public class UserController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<UserDto>> create(@Valid @RequestBody CreateUserRequest request) {
         return ResponseEntity.ok(ApiResponse.ok(userManagementService.create(request)));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<UserDto>> update(@PathVariable Long id, @RequestBody UpdateUserRequest request) {
         return ResponseEntity.ok(ApiResponse.ok(userManagementService.update(id, request)));
     }
 
     @PutMapping("/{id}/reset-password")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<?>> resetPassword(
             @PathVariable Long id,
             @RequestBody Map<String, String> request) {
@@ -51,7 +46,6 @@ public class UserController {
     }
 
     @PutMapping("/{id}/toggle-status")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<?>> toggleStatus(@PathVariable Long id) {
         userManagementService.toggleStatus(id);
         return ResponseEntity.ok(ApiResponse.ok());

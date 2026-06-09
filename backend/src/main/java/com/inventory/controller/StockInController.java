@@ -24,7 +24,7 @@ public class StockInController {
     private final StockInService stockInService;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PageResult<StockInRecord>>> list(
+    public ResponseEntity<ApiResponse<PageResult<Map<String, Object>>>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(name = "status", required = false) String status) {
@@ -33,18 +33,15 @@ public class StockInController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getById(@PathVariable Long id) {
-        StockInRecord record = stockInService.getById(id);
-        List<StockInItem> items = stockInService.getItems(id);
-        Map<String, Object> data = new HashMap<>();
-        data.put("record", record);
-        data.put("items", items);
-        return ResponseEntity.ok(ApiResponse.ok(data));
+        return ResponseEntity.ok(ApiResponse.ok(stockInService.getDetail(id)));
     }
 
     @PostMapping
     public ResponseEntity<ApiResponse<StockInRecord>> create(@RequestBody StockInRequest request) {
         StockInRecord record = new StockInRecord();
-        record.setRecordCode(request.getRecordCode());
+        record.setRecordCode(request.getRecordCode() != null && !request.getRecordCode().isEmpty()
+                ? request.getRecordCode()
+                : "IN-" + System.currentTimeMillis());
         record.setWarehouseId(request.getWarehouseId());
         record.setSupplierId(request.getSupplierId());
         record.setPurchaseOrderId(request.getPurchaseOrderId());

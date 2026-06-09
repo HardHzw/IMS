@@ -1,6 +1,6 @@
 <template>
   <el-container class="app-layout">
-    <el-aside :width="sidebarWidth" class="app-aside">
+    <el-aside :style="{ width: sidebarWidth + 'px' }" class="app-aside" ref="asideRef">
       <Sidebar />
     </el-aside>
     <el-container>
@@ -15,15 +15,32 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useAppStore } from '@/stores/app'
 import Sidebar from './Sidebar.vue'
 import Topbar from './Topbar.vue'
+import gsap from 'gsap'
 
 const appStore = useAppStore()
-const sidebarWidth = computed(() =>
-  appStore.sidebarCollapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)'
-)
+const asideRef = ref<HTMLElement>()
+
+const sidebarCollapsedWidth = 64
+const sidebarExpandedWidth = 230
+const sidebarWidth = ref(sidebarExpandedWidth)
+
+watch(() => appStore.sidebarCollapsed, (collapsed) => {
+  if (asideRef.value) {
+    const target = collapsed ? sidebarCollapsedWidth : sidebarExpandedWidth
+    gsap.to(asideRef.value, {
+      '--anim-width': target,
+      duration: 0.4,
+      ease: 'power3.inOut',
+      onUpdate: () => {
+        sidebarWidth.value = target
+      },
+    })
+  }
+}, { immediate: true })
 </script>
 
 <style scoped lang="scss">
@@ -33,20 +50,23 @@ const sidebarWidth = computed(() =>
 
 .app-aside {
   background-color: var(--sidebar-bg);
-  transition: width var(--transition-slow);
   overflow-x: hidden;
 }
 
 .app-header {
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border-bottom: 1px solid var(--glass-border);
   display: flex;
   align-items: center;
   padding: 0 var(--space-5);
 }
 
 .app-main {
-  background: var(--color-background);
+  background: transparent;
+  position: relative;
+  z-index: 1;
   min-height: 0;
   overflow-y: auto;
   padding: var(--space-5);

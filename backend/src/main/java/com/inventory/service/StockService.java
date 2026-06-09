@@ -4,18 +4,18 @@ import com.inventory.dto.PageResult;
 import com.inventory.entity.Product;
 import com.inventory.entity.Stock;
 import com.inventory.entity.StockAlert;
+import com.inventory.entity.Warehouse;
 import com.inventory.repository.ProductRepository;
 import com.inventory.repository.StockAlertRepository;
 import com.inventory.repository.StockRepository;
+import com.inventory.repository.WarehouseRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -26,8 +26,9 @@ public class StockService {
     private final StockRepository stockRepository;
     private final ProductRepository productRepository;
     private final StockAlertRepository stockAlertRepository;
+    private final WarehouseRepository warehouseRepository;
 
-    public PageResult<Stock> getStockOverview(int page, int pageSize, Long warehouseId, Long categoryId, String keyword) {
+    public PageResult<Map<String, Object>> getStockOverview(int page, int pageSize, Long warehouseId, Long categoryId, String keyword) {
         List<Long> productIds = null;
         if (categoryId != null || (keyword != null && !keyword.trim().isEmpty())) {
             List<Product> products;
@@ -58,6 +59,11 @@ public class StockService {
             allStocks = stockRepository.findAll();
         }
 
+        Map<Long, Product> productMap = productRepository.findAll().stream()
+                .collect(Collectors.toMap(Product::getId, p -> p, (a, b) -> a));
+        Map<Long, Warehouse> warehouseMap = warehouseRepository.findAll().stream()
+                .collect(Collectors.toMap(Warehouse::getId, w -> w, (a, b) -> a));
+
         long total = allStocks.size();
         int fromIndex = (page - 1) * pageSize;
         int toIndex = Math.min(fromIndex + pageSize, allStocks.size());
@@ -66,11 +72,51 @@ public class StockService {
         }
         List<Stock> pageContent = allStocks.subList(fromIndex, toIndex);
 
-        return new PageResult<>(pageContent, total, page, pageSize);
+        List<Map<String, Object>> records = pageContent.stream().map(stock -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            Product product = productMap.get(stock.getProductId());
+            Warehouse warehouse = warehouseMap.get(stock.getWarehouseId());
+            row.put("id", stock.getId());
+            row.put("warehouseId", stock.getWarehouseId());
+            row.put("productId", stock.getProductId());
+            row.put("productCode", product != null ? product.getProductCode() : "");
+            row.put("productName", product != null ? product.getName() : "未知");
+            row.put("warehouseName", warehouse != null ? warehouse.getName() : "未知");
+            row.put("quantity", stock.getQuantity());
+            row.put("minStock", product != null ? product.getMinStock() : 0);
+            row.put("maxStock", product != null ? product.getMaxStock() : 0);
+            row.put("location", stock.getLocationCode());
+            row.put("batchNo", stock.getBatchNo());
+            row.put("productionDate", stock.getProductionDate());
+            row.put("expiryDate", stock.getExpiryDate());
+            return row;
+        }).collect(Collectors.toList());
+
+        return new PageResult<>(records, total, page, pageSize);
     }
 
-    public List<Stock> getStockByWarehouse(Long warehouseId) {
-        return stockRepository.findByWarehouseId(warehouseId);
+    public List<Map<String, Object>> getStockByWarehouse(Long warehouseId) {
+        List<Stock> stocks = stockRepository.findByWarehouseId(warehouseId);
+        Map<Long, Product> productMap = productRepository.findAll().stream()
+                .collect(Collectors.toMap(Product::getId, p -> p, (a, b) -> a));
+        Warehouse warehouse = warehouseRepository.findById(warehouseId).orElse(null);
+
+        return stocks.stream().map(stock -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            Product product = productMap.get(stock.getProductId());
+            row.put("id", stock.getId());
+            row.put("productId", stock.getProductId());
+            row.put("productCode", product != null ? product.getProductCode() : "");
+            row.put("productName", product != null ? product.getName() : "未知");
+            row.put("warehouseId", stock.getWarehouseId());
+            row.put("warehouseName", warehouse != null ? warehouse.getName() : "未知");
+            row.put("quantity", stock.getQuantity());
+            row.put("location", stock.getLocationCode());
+            row.put("batchNo", stock.getBatchNo());
+            row.put("productionDate", stock.getProductionDate());
+            row.put("expiryDate", stock.getExpiryDate());
+            return row;
+        }).collect(Collectors.toList());
     }
 
     @Transactional

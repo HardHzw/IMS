@@ -15,9 +15,6 @@ public class Category {
     @Column(nullable = false, length = 100)
     private String name;
 
-    @Column(name = "parent_id")
-    private Long parentId;
-
     @Column(name = "sort_order")
     private Integer sortOrder = 0;
 

@@ -5,6 +5,8 @@ import com.inventory.dto.PageResult;
 import com.inventory.entity.PurchaseOrder;
 import com.inventory.entity.PurchaseOrderItem;
 import com.inventory.entity.StockInRecord;
+import com.inventory.entity.Supplier;
+import com.inventory.entity.Warehouse;
 import com.inventory.service.PurchaseOrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +24,7 @@ public class PurchaseOrderController {
     private final PurchaseOrderService purchaseOrderService;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PageResult<PurchaseOrder>>> list(
+    public ResponseEntity<ApiResponse<PageResult<Map<String, Object>>>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(name = "status", required = false) String status) {
@@ -31,19 +33,16 @@ public class PurchaseOrderController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getById(@PathVariable Long id) {
-        PurchaseOrder order = purchaseOrderService.getById(id);
-        List<PurchaseOrderItem> items = purchaseOrderService.getItems(id);
-        Map<String, Object> data = new HashMap<>();
-        data.put("order", order);
-        data.put("items", items);
-        return ResponseEntity.ok(ApiResponse.ok(data));
+        return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.getDetail(id)));
     }
 
     @PostMapping
     public ResponseEntity<ApiResponse<PurchaseOrder>> create(
             @RequestBody Map<String, Object> request) {
         PurchaseOrder order = new PurchaseOrder();
-        order.setOrderCode((String) request.get("orderCode"));
+        order.setOrderCode(request.get("orderCode") != null && !((String) request.get("orderCode")).isEmpty()
+                ? (String) request.get("orderCode")
+                : "PO-" + System.currentTimeMillis());
         order.setSupplierId(toLong(request.get("supplierId")));
         order.setWarehouseId(toLong(request.get("warehouseId")));
         if (request.get("expectedDate") != null) {

@@ -1,15 +1,8 @@
 import request from './request'
+import { createCrudApi } from './crudFactory'
 
 export const transferApi = {
-  list(params: Record<string, unknown>) {
-    return request.get('/transfers', { params })
-  },
-  getById(id: number) {
-    return request.get(`/transfers/${id}`)
-  },
-  create(data: Record<string, unknown>) {
-    return request.post('/transfers', data)
-  },
+  ...createCrudApi('/transfers'),
   confirm(id: number) {
     return request.put(`/transfers/${id}/confirm`)
   }

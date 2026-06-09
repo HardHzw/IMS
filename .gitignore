@@ -9,9 +9,13 @@
 target/
 node_modules/
 dist/
+.vite/
 
 # Logs
 *.log
+
+# Local/generated analysis
+pb_analysis.json
 
 # OS
 .DS_Store

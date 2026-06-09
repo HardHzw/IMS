@@ -8,8 +8,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/api/v1/products/categories")
 @RequiredArgsConstructor
@@ -22,11 +20,6 @@ public class CategoryController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize) {
         return ResponseEntity.ok(ApiResponse.ok(categoryService.list(page, pageSize)));
-    }
-
-    @GetMapping("/tree")
-    public ResponseEntity<ApiResponse<List<Category>>> getTree() {
-        return ResponseEntity.ok(ApiResponse.ok(categoryService.getTree()));
     }
 
     @GetMapping("/{id}")

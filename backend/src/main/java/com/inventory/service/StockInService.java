@@ -14,8 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -28,8 +28,11 @@ public class StockInService {
     private final ApprovalRepository approvalRepository;
     private final ApprovalNodeRepository approvalNodeRepository;
     private final StockService stockService;
+    private final WarehouseRepository warehouseRepository;
+    private final SupplierRepository supplierRepository;
+    private final ProductRepository productRepository;
 
-    public PageResult<StockInRecord> list(int page, int pageSize, String status) {
+    public PageResult<Map<String, Object>> list(int page, int pageSize, String status) {
         PageRequest pageRequest = PageRequest.of(page - 1, pageSize);
         Page<StockInRecord> result;
         if (status != null && !status.trim().isEmpty()) {
@@ -37,7 +40,31 @@ public class StockInService {
         } else {
             result = stockInRecordRepository.findAll(pageRequest);
         }
-        return new PageResult<>(result.getContent(), result.getTotalElements(), page, pageSize);
+
+        Map<Long, Warehouse> warehouseMap = warehouseRepository.findAll().stream()
+                .collect(Collectors.toMap(Warehouse::getId, w -> w, (a, b) -> a));
+        Map<Long, Supplier> supplierMap = supplierRepository.findAll().stream()
+                .collect(Collectors.toMap(Supplier::getId, s -> s, (a, b) -> a));
+
+        List<Map<String, Object>> records = result.getContent().stream().map(record -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            Warehouse warehouse = warehouseMap.get(record.getWarehouseId());
+            Supplier supplier = supplierMap.get(record.getSupplierId());
+            row.put("id", record.getId());
+            row.put("stockInNo", record.getRecordCode());
+            row.put("recordCode", record.getRecordCode());
+            row.put("warehouseId", record.getWarehouseId());
+            row.put("warehouseName", warehouse != null ? warehouse.getName() : "未知");
+            row.put("supplierId", record.getSupplierId());
+            row.put("supplierName", supplier != null ? supplier.getName() : "未知");
+            row.put("purchaseOrderId", record.getPurchaseOrderId());
+            row.put("status", record.getStatus());
+            row.put("totalAmount", record.getTotalAmount());
+            row.put("createdAt", record.getCreatedAt());
+            return row;
+        }).collect(Collectors.toList());
+
+        return new PageResult<>(records, result.getTotalElements(), page, pageSize);
     }
 
     public StockInRecord getById(Long id) {
@@ -47,6 +74,51 @@ public class StockInService {
 
     public List<StockInItem> getItems(Long stockInId) {
         return stockInItemRepository.findByStockInId(stockInId);
+    }
+
+    public Map<String, Object> getDetail(Long id) {
+        StockInRecord record = getById(id);
+        List<StockInItem> items = getItems(id);
+
+        Map<Long, Warehouse> warehouseMap = warehouseRepository.findAll().stream()
+                .collect(Collectors.toMap(Warehouse::getId, w -> w, (a, b) -> a));
+        Map<Long, Supplier> supplierMap = supplierRepository.findAll().stream()
+                .collect(Collectors.toMap(Supplier::getId, s -> s, (a, b) -> a));
+        Map<Long, Product> productMap = productRepository.findAll().stream()
+                .collect(Collectors.toMap(Product::getId, p -> p, (a, b) -> a));
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        Warehouse warehouse = warehouseMap.get(record.getWarehouseId());
+        Supplier supplier = supplierMap.get(record.getSupplierId());
+        result.put("id", record.getId());
+        result.put("stockInNo", record.getRecordCode());
+        result.put("warehouseId", record.getWarehouseId());
+        result.put("warehouseName", warehouse != null ? warehouse.getName() : "未知");
+        result.put("supplierId", record.getSupplierId());
+        result.put("supplierName", supplier != null ? supplier.getName() : "未知");
+        result.put("status", record.getStatus());
+        result.put("totalAmount", record.getTotalAmount());
+        result.put("createdBy", record.getCreatedBy());
+        result.put("notes", record.getNotes());
+        result.put("createdAt", record.getCreatedAt());
+
+        List<Map<String, Object>> enrichedItems = items.stream().map(item -> {
+            Map<String, Object> ri = new LinkedHashMap<>();
+            Product p = productMap.get(item.getProductId());
+            ri.put("id", item.getId());
+            ri.put("productId", item.getProductId());
+            ri.put("productCode", p != null ? p.getProductCode() : "");
+            ri.put("productName", p != null ? p.getName() : "未知");
+            ri.put("quantity", item.getQuantity());
+            ri.put("unitPrice", item.getUnitPrice());
+            ri.put("batchNo", item.getBatchNo());
+            ri.put("productionDate", item.getProductionDate());
+            ri.put("expiryDate", item.getExpiryDate());
+            return ri;
+        }).collect(Collectors.toList());
+        result.put("items", enrichedItems);
+
+        return result;
     }
 
     @Transactional

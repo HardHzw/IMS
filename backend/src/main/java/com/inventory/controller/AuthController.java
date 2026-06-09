@@ -7,7 +7,6 @@ import com.inventory.security.JwtTokenProvider;
 import com.inventory.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,7 +15,6 @@ import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -39,12 +37,6 @@ public class AuthController {
         log.info("Login attempt for user: {}", request.getUsername());
         User user = userService.findByUsername(request.getUsername());
 
-        if (userService.isLocked(user)) {
-            log.warn("Login blocked: user {} is locked", request.getUsername());
-            return ResponseEntity.status(423)
-                    .body(ApiResponse.fail(423, "账户已被锁定，请30分钟后再试"));
-        }
-
         if (!user.getEnabled()) {
             log.warn("Login blocked: user {} is disabled", request.getUsername());
             return ResponseEntity.status(403)
@@ -52,25 +44,15 @@ public class AuthController {
         }
 
         if (!userService.verifyPassword(request.getPassword(), user.getPasswordHash())) {
-            userService.recordLoginFailure(user);
             log.warn("Login failed: incorrect password for user {}", request.getUsername());
             return ResponseEntity.status(401)
                     .body(ApiResponse.fail(401, "用户名或密码错误"));
         }
 
         log.info("Password verified for user: {}", request.getUsername());
-        userService.recordLoginSuccess(user);
-        log.info("Login success recorded for user: {}", request.getUsername());
-
-        @SuppressWarnings("unchecked")
-        List<String> roleList = em.createNativeQuery(
-                "SELECT r.name FROM user_roles ur JOIN roles r ON ur.role_id = r.id WHERE ur.user_id = :uid")
-                .setParameter("uid", user.getId())
-                .getResultList();
-        log.info("Roles loaded for user {}: {}", request.getUsername(), roleList);
 
         String accessToken = jwtTokenProvider.createAccessToken(
-                user.getId(), user.getUsername(), roleList);
+                user.getId(), user.getUsername());
         String refreshToken = jwtTokenProvider.createRefreshToken(user.getId());
         log.info("Tokens created for user: {}", request.getUsername());
 
@@ -97,14 +79,8 @@ public class AuthController {
         User u = em.find(User.class, userId);
         String uname = u != null ? u.getUsername() : "";
 
-        @SuppressWarnings("unchecked")
-        List<String> roleList = em.createNativeQuery(
-                "SELECT r.name FROM user_roles ur JOIN roles r ON ur.role_id = r.id WHERE ur.user_id = :uid")
-                .setParameter("uid", userId)
-                .getResultList();
-
         String newAccessToken = jwtTokenProvider.createAccessToken(
-                userId, uname, roleList);
+                userId, uname);
 
         setCookie(response, ACCESS_TOKEN_COOKIE, newAccessToken,
                 jwtTokenProvider.getAccessTokenMaxAgeSeconds(), true, "/");
@@ -133,16 +109,9 @@ public class AuthController {
             username = user.getUsername();
         }
 
-        @SuppressWarnings("unchecked")
-        List<String> roles = em.createNativeQuery(
-                "SELECT r.name FROM user_roles ur JOIN roles r ON ur.role_id = r.id WHERE ur.user_id = :uid")
-                .setParameter("uid", userId)
-                .getResultList();
-
         Map<String, Object> data = new HashMap<>();
         data.put("id", userId);
         data.put("username", username);
-        data.put("roles", roles);
         data.put("realName", user.getRealName());
         data.put("email", user.getEmail());
 

@@ -1,15 +1,8 @@
 import request from './request'
+import { createCrudApi } from './crudFactory'
 
 export const userApi = {
-  list(params: Record<string, unknown>) {
-    return request.get('/users', { params })
-  },
-  create(data: Record<string, unknown>) {
-    return request.post('/users', data)
-  },
-  update(id: number, data: Record<string, unknown>) {
-    return request.put(`/users/${id}`, data)
-  },
+  ...createCrudApi('/users'),
   resetPassword(id: number, password: string) {
     return request.put(`/users/${id}/reset-password`, { password })
   },

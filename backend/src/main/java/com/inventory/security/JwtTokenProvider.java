@@ -8,9 +8,7 @@ import org.springframework.stereotype.Component;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
-import java.util.Collection;
 import java.util.Date;
-import java.util.List;
 
 @Slf4j
 @Component
@@ -30,12 +28,11 @@ public class JwtTokenProvider {
         this.refreshExpirationMs = props.getJwt().getRefreshExpirationMs();
     }
 
-    public String createAccessToken(Long userId, String username, Collection<String> roles) {
+    public String createAccessToken(Long userId, String username) {
         Date now = new Date();
         return Jwts.builder()
                 .setSubject(String.valueOf(userId))
                 .claim("username", username)
-                .claim("roles", roles)
                 .setIssuedAt(now)
                 .setExpiration(new Date(now.getTime() + accessExpirationMs))
                 .signWith(SignatureAlgorithm.HS256, key)
@@ -71,16 +68,6 @@ public class JwtTokenProvider {
     public String getUsername(String token) {
         Claims claims = Jwts.parser().setSigningKey(key).parseClaimsJws(token).getBody();
         return claims.get("username", String.class);
-    }
-
-    @SuppressWarnings("unchecked")
-    public List<String> getRoles(String token) {
-        Claims claims = Jwts.parser().setSigningKey(key).parseClaimsJws(token).getBody();
-        Object rolesObj = claims.get("roles");
-        if (rolesObj instanceof List) {
-            return (List<String>) rolesObj;
-        }
-        return java.util.Collections.emptyList();
     }
 
     public int getAccessTokenMaxAgeSeconds() {

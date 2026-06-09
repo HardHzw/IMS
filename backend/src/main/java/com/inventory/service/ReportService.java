@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -29,18 +30,24 @@ public class ReportService {
 
         Map<Long, Product> productMap = productRepository.findAll().stream()
                 .collect(Collectors.toMap(Product::getId, p -> p));
+        Map<Long, Warehouse> warehouseMap = warehouseRepository.findAll().stream()
+                .collect(Collectors.toMap(Warehouse::getId, w -> w, (a, b) -> a));
 
         List<Map<String, Object>> report = new ArrayList<>();
         for (Stock stock : stocks) {
             Map<String, Object> row = new LinkedHashMap<>();
+            Product product = productMap.get(stock.getProductId());
+            Warehouse warehouse = warehouseMap.get(stock.getWarehouseId());
+            row.put("productCode", product != null ? product.getProductCode() : "");
+            row.put("productName", product != null ? product.getName() : "未知");
+            row.put("warehouseName", warehouse != null ? warehouse.getName() : "未知");
+            row.put("quantity", stock.getQuantity());
+            row.put("minStock", product != null ? product.getMinStock() : 0);
+            row.put("maxStock", product != null ? product.getMaxStock() : 0);
+            row.put("location", stock.getLocationCode());
+            row.put("batchNo", stock.getBatchNo());
             row.put("warehouseId", stock.getWarehouseId());
             row.put("productId", stock.getProductId());
-            Product product = productMap.get(stock.getProductId());
-            row.put("productName", product != null ? product.getName() : "未知");
-            row.put("productCode", product != null ? product.getProductCode() : "");
-            row.put("quantity", stock.getQuantity());
-            row.put("batchNo", stock.getBatchNo());
-            row.put("locationCode", stock.getLocationCode());
             report.add(row);
         }
         return report;
@@ -126,9 +133,6 @@ public class ReportService {
     }
 
     public List<Map<String, Object>> turnoverReport(String startDate, String endDate) {
-        Map<Long, Integer> inCountMap = new HashMap<>();
-        Map<Long, Integer> outCountMap = new HashMap<>();
-
         List<StockInRecord> inRecords = stockInRecordRepository.findAll().stream()
                 .filter(r -> "CONFIRMED".equals(r.getStatus()))
                 .collect(Collectors.toList());
@@ -158,15 +162,59 @@ public class ReportService {
 
         Map<Long, Product> productMap = productRepository.findAll().stream()
                 .collect(Collectors.toMap(Product::getId, p -> p));
+        Map<Long, Warehouse> warehouseMap = warehouseRepository.findAll().stream()
+                .collect(Collectors.toMap(Warehouse::getId, w -> w, (a, b) -> a));
 
-        // This is approximate - we'd need item-level data for accurate turnover
+        // Aggregate in/out per product + warehouse from item-level data
+        Map<String, Integer> totalInMap = new HashMap<>();
+        Map<String, Integer> totalOutMap = new HashMap<>();
+        for (StockInRecord record : inRecords) {
+            for (StockInItem item : stockInItemRepository.findByStockInId(record.getId())) {
+                String key = record.getWarehouseId() + "_" + item.getProductId();
+                totalInMap.merge(key, item.getQuantity(), Integer::sum);
+            }
+        }
+        for (StockOutRecord record : outRecords) {
+            for (StockOutItem item : stockOutItemRepository.findByStockOutId(record.getId())) {
+                String key = record.getWarehouseId() + "_" + item.getProductId();
+                totalOutMap.merge(key, item.getQuantity(), Integer::sum);
+            }
+        }
+
+        long days = 30;
+        if (startDate != null && endDate != null) {
+            try {
+                days = java.time.temporal.ChronoUnit.DAYS.between(
+                        LocalDate.parse(startDate), LocalDate.parse(endDate));
+                if (days <= 0) days = 30;
+            } catch (Exception ignored) {}
+        }
+
         List<Map<String, Object>> report = new ArrayList<>();
         for (Stock stock : stockRepository.findAll()) {
-            Map<String, Object> row = new LinkedHashMap<>();
-            row.put("productId", stock.getProductId());
             Product product = productMap.get(stock.getProductId());
+            Warehouse warehouse = warehouseMap.get(stock.getWarehouseId());
+            String key = stock.getWarehouseId() + "_" + stock.getProductId();
+            int totalIn = totalInMap.getOrDefault(key, 0);
+            int totalOut = totalOutMap.getOrDefault(key, 0);
+            int currentStock = stock.getQuantity();
+
+            // avgStock = (currentStock + (currentStock - totalIn + totalOut)) / 2, simplified as currentStock approximation
+            double avgStock = currentStock > 0 ? (currentStock + Math.max(0, currentStock - totalIn + totalOut)) / 2.0 : 0;
+            if (avgStock == 0) avgStock = currentStock;
+
+            double turnoverRate = avgStock > 0 ? totalOut / avgStock : 0;
+            double turnoverDays = turnoverRate > 0 ? days / turnoverRate : 0;
+
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("productCode", product != null ? product.getProductCode() : "");
             row.put("productName", product != null ? product.getName() : "未知");
-            row.put("currentStock", stock.getQuantity());
+            row.put("warehouseName", warehouse != null ? warehouse.getName() : "未知");
+            row.put("totalIn", totalIn);
+            row.put("totalOut", totalOut);
+            row.put("avgStock", Math.round(avgStock * 100.0) / 100.0);
+            row.put("turnoverRate", Math.round(turnoverRate * 100.0) / 100.0);
+            row.put("turnoverDays", Math.round(turnoverDays * 100.0) / 100.0);
             report.add(row);
         }
         return report;

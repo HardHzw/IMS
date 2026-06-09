@@ -150,25 +150,6 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/suppliers/SupplierDetailView.vue'),
         meta: { title: '供应商详情', hidden: true }
       },
-      // Inventory Check
-      {
-        path: 'check/list',
-        name: 'CheckList',
-        component: () => import('@/views/check/CheckListView.vue'),
-        meta: { title: '盘点管理', icon: 'Checked' }
-      },
-      {
-        path: 'check/create',
-        name: 'CheckCreate',
-        component: () => import('@/views/check/CheckCreateView.vue'),
-        meta: { title: '新建盘点', hidden: true }
-      },
-      {
-        path: 'check/:id',
-        name: 'CheckDetail',
-        component: () => import('@/views/check/CheckDetailView.vue'),
-        meta: { title: '盘点详情', hidden: true }
-      },
       // Approvals
       {
         path: 'approvals/pending',
@@ -208,31 +189,18 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/alerts/AlertListView.vue'),
         meta: { title: '库存预警', icon: 'Warning' }
       },
-      // Logs (ADMIN only)
-      {
-        path: 'logs/list',
-        name: 'LogList',
-        component: () => import('@/views/logs/LogListView.vue'),
-        meta: { title: '操作日志', icon: 'Document', roles: ['ADMIN'] }
-      },
       // System (ADMIN only)
       {
         path: 'system/users',
         name: 'UserManagement',
         component: () => import('@/views/system/UserManagementView.vue'),
-        meta: { title: '用户管理', icon: 'User', roles: ['ADMIN'] }
-      },
-      {
-        path: 'system/roles',
-        name: 'RoleManagement',
-        component: () => import('@/views/system/RoleManagementView.vue'),
-        meta: { title: '角色管理', icon: 'Avatar', roles: ['ADMIN'] }
+        meta: { title: '用户管理', icon: 'User' }
       },
       {
         path: 'system/config',
         name: 'SystemConfig',
         component: () => import('@/views/system/SystemConfigView.vue'),
-        meta: { title: '系统配置', icon: 'Setting', roles: ['ADMIN'] }
+        meta: { title: '系统配置', icon: 'Setting' }
       }
     ]
   },

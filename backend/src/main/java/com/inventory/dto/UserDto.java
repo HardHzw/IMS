@@ -4,7 +4,6 @@ import com.inventory.entity.User;
 import lombok.Data;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Data
 public class UserDto {
@@ -13,8 +12,7 @@ public class UserDto {
     private String realName;
     private String phone;
     private String email;
-    private Boolean enabled;
-    private List<String> roles;
+    private String status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -25,15 +23,9 @@ public class UserDto {
         dto.setRealName(user.getRealName());
         dto.setPhone(user.getPhone());
         dto.setEmail(user.getEmail());
-        dto.setEnabled(user.getEnabled());
+        dto.setStatus(user.getEnabled() != null && user.getEnabled() ? "ENABLED" : "DISABLED");
         dto.setCreatedAt(user.getCreatedAt());
         dto.setUpdatedAt(user.getUpdatedAt());
-        return dto;
-    }
-
-    public static UserDto from(User user, List<String> roles) {
-        UserDto dto = from(user);
-        dto.setRoles(roles);
         return dto;
     }
 }

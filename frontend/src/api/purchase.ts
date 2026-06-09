@@ -1,18 +1,8 @@
 import request from './request'
+import { createCrudApi } from './crudFactory'
 
 export const purchaseOrderApi = {
-  list(params: Record<string, unknown>) {
-    return request.get('/purchase-orders', { params })
-  },
-  getById(id: number) {
-    return request.get(`/purchase-orders/${id}`)
-  },
-  create(data: Record<string, unknown>) {
-    return request.post('/purchase-orders', data)
-  },
-  update(id: number, data: Record<string, unknown>) {
-    return request.put(`/purchase-orders/${id}`, data)
-  },
+  ...createCrudApi('/purchase-orders'),
   updateItems(id: number, items: Record<string, unknown>[]) {
     return request.put(`/purchase-orders/${id}/items`, items)
   },

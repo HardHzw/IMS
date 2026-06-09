@@ -13,7 +13,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import javax.persistence.EntityManager;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -25,21 +24,12 @@ public class UserManagementService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final EntityManager em;
-
-    @SuppressWarnings("unchecked")
-    private List<String> getRoles(Long userId) {
-        return em.createNativeQuery(
-                "SELECT r.name FROM user_roles ur JOIN roles r ON ur.role_id = r.id WHERE ur.user_id = :uid")
-                .setParameter("uid", userId)
-                .getResultList();
-    }
 
     public PageResult<UserDto> list(int page, int pageSize) {
         PageRequest pageRequest = PageRequest.of(page - 1, pageSize);
         Page<User> result = userRepository.findAll(pageRequest);
         List<UserDto> dtos = result.getContent().stream()
-                .map(u -> UserDto.from(u, getRoles(u.getId())))
+                .map(UserDto::from)
                 .collect(Collectors.toList());
         return new PageResult<>(dtos, result.getTotalElements(), page, pageSize);
     }
@@ -94,6 +84,8 @@ public class UserManagementService {
         }
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setFailedAttempts(0);
+        user.setLockedUntil(null);
         user.setUpdatedAt(LocalDateTime.now());
         userRepository.save(user);
 

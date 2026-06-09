@@ -12,12 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -26,7 +22,8 @@ public class PurchaseOrderService {
 
     private static final Map<String, Set<String>> ALLOWED_TRANSITIONS = new HashMap<>();
     static {
-        ALLOWED_TRANSITIONS.put("DRAFT", new HashSet<>(Arrays.asList("APPROVED", "CANCELLED")));
+        ALLOWED_TRANSITIONS.put("DRAFT", new HashSet<>(Arrays.asList("SUBMITTED", "CANCELLED")));
+        ALLOWED_TRANSITIONS.put("SUBMITTED", new HashSet<>(Arrays.asList("APPROVED", "CANCELLED")));
         ALLOWED_TRANSITIONS.put("APPROVED", new HashSet<>(Arrays.asList("RECEIVED", "CANCELLED")));
         ALLOWED_TRANSITIONS.put("RECEIVED", new HashSet<>());
     }
@@ -36,8 +33,9 @@ public class PurchaseOrderService {
     private final StockInRecordRepository stockInRecordRepository;
     private final StockInItemRepository stockInItemRepository;
     private final StockRepository stockRepository;
+    private final LookupCache lookup;
 
-    public PageResult<PurchaseOrder> list(int page, int pageSize, String status) {
+    public PageResult<Map<String, Object>> list(int page, int pageSize, String status) {
         PageRequest pageRequest = PageRequest.of(page - 1, pageSize);
         Page<PurchaseOrder> result;
         if (status != null && !status.trim().isEmpty()) {
@@ -45,12 +43,75 @@ public class PurchaseOrderService {
         } else {
             result = purchaseOrderRepository.findAll(pageRequest);
         }
-        return new PageResult<>(result.getContent(), result.getTotalElements(), page, pageSize);
+
+        Map<Long, Warehouse> warehouseMap = lookup.warehouseMap();
+        Map<Long, Supplier> supplierMap = lookup.supplierMap();
+
+        List<Map<String, Object>> records = result.getContent().stream().map(order -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            Warehouse warehouse = warehouseMap.get(order.getWarehouseId());
+            Supplier supplier = supplierMap.get(order.getSupplierId());
+            row.put("id", order.getId());
+            row.put("orderNo", order.getOrderCode());
+            row.put("supplierId", order.getSupplierId());
+            row.put("supplierName", supplier != null ? supplier.getName() : "未知");
+            row.put("warehouseId", order.getWarehouseId());
+            row.put("warehouseName", warehouse != null ? warehouse.getName() : "未知");
+            row.put("status", order.getStatus());
+            row.put("totalAmount", order.getTotalAmount());
+            row.put("expectedDate", order.getExpectedDate());
+            row.put("createdAt", order.getCreatedAt());
+            return row;
+        }).collect(Collectors.toList());
+
+        return new PageResult<>(records, result.getTotalElements(), page, pageSize);
     }
 
     public PurchaseOrder getById(Long id) {
         return purchaseOrderRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("采购单不存在: id=" + id));
+    }
+
+    public Map<String, Object> getDetail(Long id) {
+        PurchaseOrder order = getById(id);
+        List<PurchaseOrderItem> items = getItems(id);
+
+        Map<Long, Warehouse> warehouseMap = lookup.warehouseMap();
+        Map<Long, Supplier> supplierMap = lookup.supplierMap();
+        Map<Long, Product> productMap = lookup.productMap();
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        Warehouse warehouse = warehouseMap.get(order.getWarehouseId());
+        Supplier supplier = supplierMap.get(order.getSupplierId());
+        result.put("id", order.getId());
+        result.put("orderNo", order.getOrderCode());
+        result.put("supplierId", order.getSupplierId());
+        result.put("supplierName", supplier != null ? supplier.getName() : "未知");
+        result.put("warehouseId", order.getWarehouseId());
+        result.put("warehouseName", warehouse != null ? warehouse.getName() : "未知");
+        result.put("status", order.getStatus());
+        result.put("totalAmount", order.getTotalAmount());
+        result.put("expectedDate", order.getExpectedDate());
+        result.put("createdBy", order.getCreatedBy());
+        result.put("notes", order.getNotes());
+        result.put("createdAt", order.getCreatedAt());
+
+        List<Map<String, Object>> enrichedItems = items.stream().map(item -> {
+            Map<String, Object> ri = new LinkedHashMap<>();
+            Product p = productMap.get(item.getProductId());
+            ri.put("id", item.getId());
+            ri.put("productId", item.getProductId());
+            ri.put("productCode", p != null ? p.getProductCode() : "");
+            ri.put("productName", p != null ? p.getName() : "未知");
+            ri.put("quantity", item.getQuantity());
+            ri.put("unitPrice", item.getUnitPrice());
+            ri.put("totalPrice", item.getTotalPrice());
+            ri.put("receivedQuantity", item.getReceivedQuantity());
+            return ri;
+        }).collect(Collectors.toList());
+        result.put("items", enrichedItems);
+
+        return result;
     }
 
     public List<PurchaseOrderItem> getItems(Long purchaseOrderId) {

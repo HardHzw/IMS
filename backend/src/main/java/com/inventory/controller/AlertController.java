@@ -2,11 +2,12 @@ package com.inventory.controller;
 
 import com.inventory.dto.ApiResponse;
 import com.inventory.dto.PageResult;
-import com.inventory.entity.StockAlert;
 import com.inventory.service.AlertService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/alerts")
@@ -16,7 +17,7 @@ public class AlertController {
     private final AlertService alertService;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PageResult<StockAlert>>> list(
+    public ResponseEntity<ApiResponse<PageResult<Map<String, Object>>>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(name = "acknowledged", required = false) Boolean acknowledged) {

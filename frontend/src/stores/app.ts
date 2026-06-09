@@ -30,7 +30,7 @@ export const useAppStore = defineStore('app', () => {
     } else if (saved === 'light') {
       darkMode.value = false
     } else {
-      darkMode.value = window.matchMedia('(prefers-color-scheme: dark)').matches
+      darkMode.value = false
     }
   }
 

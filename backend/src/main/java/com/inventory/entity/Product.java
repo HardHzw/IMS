@@ -1,8 +1,8 @@
 package com.inventory.entity;
 
 import javax.persistence.*;
+import javax.validation.constraints.NotBlank;
 import lombok.Data;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -13,9 +13,11 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "商品编码不能为空")
     @Column(name = "product_code", nullable = false, unique = true, length = 50)
     private String productCode;
 
+    @NotBlank(message = "商品名称不能为空")
     @Column(nullable = false, length = 200)
     private String name;
 
@@ -24,6 +26,12 @@ public class Product {
 
     @Column(name = "brand_id")
     private Long brandId;
+
+    @Transient
+    private String categoryName;
+
+    @Transient
+    private String brandName;
 
     @Column(length = 20)
     private String unit = "pcs";

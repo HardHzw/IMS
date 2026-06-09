@@ -1,4 +1,5 @@
 import request from './request'
+import { createCrudApi } from './crudFactory'
 
 export interface StockOverview {
   totalProducts: number
@@ -14,8 +15,6 @@ export interface StockItem {
   productCode: string
   warehouseId: number
   warehouseName: string
-  zoneId?: number
-  zoneName?: string
   quantity: number
   location?: string
 }
@@ -80,30 +79,14 @@ export const stockApi = {
 }
 
 export const stockInApi = {
-  list(params: Record<string, unknown>) {
-    return request.get('/stock-in', { params })
-  },
-  getById(id: number) {
-    return request.get(`/stock-in/${id}`)
-  },
-  create(data: StockIn) {
-    return request.post('/stock-in', data)
-  },
+  ...createCrudApi('/stock-in'),
   confirm(id: number) {
     return request.put(`/stock-in/${id}/confirm`)
   }
 }
 
 export const stockOutApi = {
-  list(params: Record<string, unknown>) {
-    return request.get('/stock-out', { params })
-  },
-  getById(id: number) {
-    return request.get(`/stock-out/${id}`)
-  },
-  create(data: StockOut) {
-    return request.post('/stock-out', data)
-  },
+  ...createCrudApi('/stock-out'),
   confirm(id: number) {
     return request.put(`/stock-out/${id}/confirm`)
   }

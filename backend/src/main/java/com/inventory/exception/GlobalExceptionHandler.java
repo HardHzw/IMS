@@ -38,8 +38,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ApiResponse<?>> handleRuntimeException(RuntimeException ex) {
         log.error("Runtime exception in request: {}", ex.getMessage(), ex);
+        String msg = ex.getMessage() != null && !ex.getMessage().trim().isEmpty()
+                ? ex.getMessage()
+                : "操作失败，请稍后再试";
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.fail(400, "操作失败，请稍后再试"));
+                .body(ApiResponse.fail(400, msg));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

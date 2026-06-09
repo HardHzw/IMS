@@ -12,8 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -26,8 +26,10 @@ public class StockOutService {
     private final ApprovalRepository approvalRepository;
     private final ApprovalNodeRepository approvalNodeRepository;
     private final StockService stockService;
+    private final WarehouseRepository warehouseRepository;
+    private final ProductRepository productRepository;
 
-    public PageResult<StockOutRecord> list(int page, int pageSize, String status) {
+    public PageResult<Map<String, Object>> list(int page, int pageSize, String status) {
         PageRequest pageRequest = PageRequest.of(page - 1, pageSize);
         Page<StockOutRecord> result;
         if (status != null && !status.trim().isEmpty()) {
@@ -35,7 +37,26 @@ public class StockOutService {
         } else {
             result = stockOutRecordRepository.findAll(pageRequest);
         }
-        return new PageResult<>(result.getContent(), result.getTotalElements(), page, pageSize);
+
+        Map<Long, Warehouse> warehouseMap = warehouseRepository.findAll().stream()
+                .collect(Collectors.toMap(Warehouse::getId, w -> w, (a, b) -> a));
+
+        List<Map<String, Object>> records = result.getContent().stream().map(record -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            Warehouse warehouse = warehouseMap.get(record.getWarehouseId());
+            row.put("id", record.getId());
+            row.put("stockOutNo", record.getRecordCode());
+            row.put("recordCode", record.getRecordCode());
+            row.put("warehouseId", record.getWarehouseId());
+            row.put("warehouseName", warehouse != null ? warehouse.getName() : "未知");
+            row.put("outType", record.getOutType());
+            row.put("status", record.getStatus());
+            row.put("totalAmount", record.getTotalAmount());
+            row.put("createdAt", record.getCreatedAt());
+            return row;
+        }).collect(Collectors.toList());
+
+        return new PageResult<>(records, result.getTotalElements(), page, pageSize);
     }
 
     public StockOutRecord getById(Long id) {
@@ -45,6 +66,45 @@ public class StockOutService {
 
     public List<StockOutItem> getItems(Long stockOutId) {
         return stockOutItemRepository.findByStockOutId(stockOutId);
+    }
+
+    public Map<String, Object> getDetail(Long id) {
+        StockOutRecord record = getById(id);
+        List<StockOutItem> items = getItems(id);
+
+        Map<Long, Warehouse> warehouseMap = warehouseRepository.findAll().stream()
+                .collect(Collectors.toMap(Warehouse::getId, w -> w, (a, b) -> a));
+        Map<Long, Product> productMap = productRepository.findAll().stream()
+                .collect(Collectors.toMap(Product::getId, p -> p, (a, b) -> a));
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        Warehouse warehouse = warehouseMap.get(record.getWarehouseId());
+        result.put("id", record.getId());
+        result.put("stockOutNo", record.getRecordCode());
+        result.put("warehouseId", record.getWarehouseId());
+        result.put("warehouseName", warehouse != null ? warehouse.getName() : "未知");
+        result.put("outType", record.getOutType());
+        result.put("status", record.getStatus());
+        result.put("totalAmount", record.getTotalAmount());
+        result.put("createdBy", record.getCreatedBy());
+        result.put("notes", record.getNotes());
+        result.put("createdAt", record.getCreatedAt());
+
+        List<Map<String, Object>> enrichedItems = items.stream().map(item -> {
+            Map<String, Object> ri = new LinkedHashMap<>();
+            Product p = productMap.get(item.getProductId());
+            ri.put("id", item.getId());
+            ri.put("productId", item.getProductId());
+            ri.put("productCode", p != null ? p.getProductCode() : "");
+            ri.put("productName", p != null ? p.getName() : "未知");
+            ri.put("quantity", item.getQuantity());
+            ri.put("unitPrice", item.getUnitPrice());
+            ri.put("batchNo", item.getBatchNo());
+            return ri;
+        }).collect(Collectors.toList());
+        result.put("items", enrichedItems);
+
+        return result;
     }
 
     @Transactional

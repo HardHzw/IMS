@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -23,19 +23,93 @@ public class ApprovalService {
     private final StockOutRecordRepository stockOutRecordRepository;
     private final StockOutItemRepository stockOutItemRepository;
     private final StockRepository stockRepository;
+    private final UserRepository userRepository;
+    private final PurchaseOrderRepository purchaseOrderRepository;
 
-    public List<ApprovalNode> getPending(Long userId) {
+    public List<Map<String, Object>> getPending(Long userId) {
         List<ApprovalNode> allNodes = approvalNodeRepository.findAll();
-        return allNodes.stream()
+        List<ApprovalNode> pendingNodes = allNodes.stream()
                 .filter(n -> "PENDING".equals(n.getStatus()) && n.getApproverId().equals(userId))
                 .collect(Collectors.toList());
+
+        Map<Long, Approval> approvalMap = approvalRepository.findAll().stream()
+                .collect(Collectors.toMap(Approval::getId, a -> a, (a, b) -> a));
+        Map<Long, User> userMap = userRepository.findAll().stream()
+                .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
+
+        return pendingNodes.stream().map(node -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            Approval approval = approvalMap.get(node.getApprovalId());
+            String bizType = approval != null ? approval.getTargetType() : "";
+            row.put("id", node.getId());
+            row.put("bizType", bizType);
+            row.put("bizNo", getBizNo(approval));
+            row.put("bizId", approval != null ? approval.getTargetId() : null);
+            row.put("title", getTitle(bizType));
+            User submitter = approval != null ? userMap.get(approval.getCreatedBy()) : null;
+            row.put("submitterName", submitter != null ? submitter.getRealName() : "未知");
+            row.put("createdAt", approval != null ? approval.getCreatedAt() : null);
+            return row;
+        }).collect(Collectors.toList());
     }
 
-    public List<ApprovalNode> getProcessed(Long userId) {
+    public List<Map<String, Object>> getProcessed(Long userId) {
         List<ApprovalNode> allNodes = approvalNodeRepository.findAll();
-        return allNodes.stream()
+        List<ApprovalNode> processedNodes = allNodes.stream()
                 .filter(n -> !"PENDING".equals(n.getStatus()) && n.getApproverId().equals(userId))
                 .collect(Collectors.toList());
+
+        Map<Long, Approval> approvalMap = approvalRepository.findAll().stream()
+                .collect(Collectors.toMap(Approval::getId, a -> a, (a, b) -> a));
+        Map<Long, User> userMap = userRepository.findAll().stream()
+                .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
+
+        return processedNodes.stream().map(node -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            Approval approval = approvalMap.get(node.getApprovalId());
+            String bizType = approval != null ? approval.getTargetType() : "";
+            row.put("id", node.getId());
+            row.put("bizType", bizType);
+            row.put("bizNo", getBizNo(approval));
+            row.put("bizId", approval != null ? approval.getTargetId() : null);
+            row.put("title", getTitle(bizType));
+            User submitter = approval != null ? userMap.get(approval.getCreatedBy()) : null;
+            row.put("submitterName", submitter != null ? submitter.getRealName() : "未知");
+            row.put("result", node.getStatus());
+            User processor = userMap.get(node.getApproverId());
+            row.put("processorName", processor != null ? processor.getRealName() : "未知");
+            row.put("comment", node.getComment());
+            row.put("processedAt", node.getActionAt());
+            return row;
+        }).collect(Collectors.toList());
+    }
+
+    private String getBizNo(Approval approval) {
+        if (approval == null) return "";
+        try {
+            if ("STOCK_IN".equals(approval.getTargetType())) {
+                StockInRecord r = stockInRecordRepository.findById(approval.getTargetId()).orElse(null);
+                return r != null ? r.getRecordCode() : "";
+            } else if ("STOCK_OUT".equals(approval.getTargetType())) {
+                StockOutRecord r = stockOutRecordRepository.findById(approval.getTargetId()).orElse(null);
+                return r != null ? r.getRecordCode() : "";
+            } else if ("PURCHASE_ORDER".equals(approval.getTargetType())) {
+                PurchaseOrder p = purchaseOrderRepository.findById(approval.getTargetId()).orElse(null);
+                return p != null ? p.getOrderCode() : "";
+            }
+        } catch (Exception e) {
+            log.warn("获取业务单号失败: targetType={}, targetId={}", approval.getTargetType(), approval.getTargetId());
+        }
+        return "";
+    }
+
+    private String getTitle(String bizType) {
+        switch (bizType) {
+            case "STOCK_IN": return "入库审批";
+            case "STOCK_OUT": return "出库审批";
+            case "PURCHASE_ORDER": return "采购审批";
+            default: return "审批";
+        }
     }
 
     @Transactional
@@ -49,10 +123,6 @@ public class ApprovalService {
 
         Approval approval = approvalRepository.findById(node.getApprovalId())
                 .orElseThrow(() -> new RuntimeException("审批单不存在: id=" + node.getApprovalId()));
-
-        if (approval.getCreatedBy().equals(userId)) {
-            throw new RuntimeException("不能审批自己提交的单据");
-        }
 
         if (!node.getApproverId().equals(userId)) {
             throw new RuntimeException("无权审批该节点");
@@ -69,6 +139,17 @@ public class ApprovalService {
             approval.setStatus("APPROVED");
             approval.setUpdatedAt(LocalDateTime.now());
             approvalRepository.save(approval);
+
+            if ("PURCHASE_ORDER".equals(approval.getTargetType())) {
+                PurchaseOrder po = purchaseOrderRepository.findById(approval.getTargetId()).orElse(null);
+                if (po != null && "SUBMITTED".equals(po.getStatus())) {
+                    po.setStatus("APPROVED");
+                    po.setUpdatedAt(LocalDateTime.now());
+                    purchaseOrderRepository.save(po);
+                    log.info("采购单审批通过: orderCode={}", po.getOrderCode());
+                }
+            }
+
             log.info("审批单全部通过: approvalId={}", approval.getId());
         }
 
@@ -101,7 +182,17 @@ public class ApprovalService {
 
         rollbackStockMovement(approval);
 
-        log.info("审批拒绝并回滚库存: nodeId={}, userId={}", nodeId, userId);
+        if ("PURCHASE_ORDER".equals(approval.getTargetType())) {
+            PurchaseOrder po = purchaseOrderRepository.findById(approval.getTargetId()).orElse(null);
+            if (po != null && "SUBMITTED".equals(po.getStatus())) {
+                po.setStatus("CANCELLED");
+                po.setUpdatedAt(LocalDateTime.now());
+                purchaseOrderRepository.save(po);
+                log.info("采购单审批拒绝: orderCode={}", po.getOrderCode());
+            }
+        }
+
+        log.info("审批拒绝: nodeId={}, userId={}", nodeId, userId);
     }
 
     private void rollbackStockMovement(Approval approval) {

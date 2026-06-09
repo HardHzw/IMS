@@ -22,8 +22,13 @@ spring:
     baseline-on-migrate: true
 
 server:
-  port: 8080
+  port: 8091
   forward-headers-strategy: native
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
 
 app:
   jwt:
@@ -31,4 +36,4 @@ app:
     access-expiration-ms: 7200000
     refresh-expiration-ms: 604800000
   encryption:
-    aes-key: ${AES_KEY:change-me-to-a-random-base64-string}
+    aes-key: ${AES_KEY:MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=}

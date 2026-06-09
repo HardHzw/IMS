@@ -53,7 +53,12 @@ withDefaults(defineProps<{
 .skeleton-line {
   height: 14px;
   border-radius: var(--radius-sm);
-  background: linear-gradient(90deg, var(--color-border) 25%, var(--color-border-light) 50%, var(--color-border) 75%);
+  background: linear-gradient(
+    90deg,
+    var(--color-muted) 25%,
+    #F1F5F9 50%,
+    var(--color-muted) 75%
+  );
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
   width: 100%;
@@ -66,6 +71,14 @@ withDefaults(defineProps<{
   width: 48px;
   height: 48px;
   border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--color-muted) 25%,
+    #F1F5F9 50%,
+    var(--color-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
 }
 
 .skeleton-stat {

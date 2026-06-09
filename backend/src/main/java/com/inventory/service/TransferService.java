@@ -11,8 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -22,11 +22,34 @@ public class TransferService {
     private final StockTransferRepository stockTransferRepository;
     private final StockTransferItemRepository stockTransferItemRepository;
     private final StockRepository stockRepository;
+    private final WarehouseRepository warehouseRepository;
+    private final ProductRepository productRepository;
 
-    public PageResult<StockTransfer> list(int page, int pageSize) {
+    public PageResult<Map<String, Object>> list(int page, int pageSize) {
         PageRequest pageRequest = PageRequest.of(page - 1, pageSize);
         Page<StockTransfer> result = stockTransferRepository.findAll(pageRequest);
-        return new PageResult<>(result.getContent(), result.getTotalElements(), page, pageSize);
+
+        Map<Long, Warehouse> warehouseMap = warehouseRepository.findAll().stream()
+                .collect(Collectors.toMap(Warehouse::getId, w -> w, (a, b) -> a));
+
+        List<Map<String, Object>> records = result.getContent().stream().map(transfer -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            Warehouse sourceWarehouse = warehouseMap.get(transfer.getSourceWarehouseId());
+            Warehouse targetWarehouse = warehouseMap.get(transfer.getTargetWarehouseId());
+            List<StockTransferItem> items = stockTransferItemRepository.findByTransferId(transfer.getId());
+            row.put("id", transfer.getId());
+            row.put("transferNo", transfer.getTransferCode());
+            row.put("sourceWarehouseId", transfer.getSourceWarehouseId());
+            row.put("sourceWarehouseName", sourceWarehouse != null ? sourceWarehouse.getName() : "未知");
+            row.put("targetWarehouseId", transfer.getTargetWarehouseId());
+            row.put("targetWarehouseName", targetWarehouse != null ? targetWarehouse.getName() : "未知");
+            row.put("status", transfer.getStatus());
+            row.put("itemCount", items.size());
+            row.put("createdAt", transfer.getCreatedAt());
+            return row;
+        }).collect(Collectors.toList());
+
+        return new PageResult<>(records, result.getTotalElements(), page, pageSize);
     }
 
     public StockTransfer getById(Long id) {
@@ -36,6 +59,45 @@ public class TransferService {
 
     public List<StockTransferItem> getItems(Long transferId) {
         return stockTransferItemRepository.findByTransferId(transferId);
+    }
+
+    public Map<String, Object> getDetail(Long id) {
+        StockTransfer transfer = getById(id);
+        List<StockTransferItem> items = getItems(id);
+
+        Map<Long, Warehouse> warehouseMap = warehouseRepository.findAll().stream()
+                .collect(Collectors.toMap(Warehouse::getId, w -> w, (a, b) -> a));
+        Map<Long, Product> productMap = productRepository.findAll().stream()
+                .collect(Collectors.toMap(Product::getId, p -> p, (a, b) -> a));
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        Warehouse sourceWarehouse = warehouseMap.get(transfer.getSourceWarehouseId());
+        Warehouse targetWarehouse = warehouseMap.get(transfer.getTargetWarehouseId());
+        result.put("id", transfer.getId());
+        result.put("transferNo", transfer.getTransferCode());
+        result.put("sourceWarehouseId", transfer.getSourceWarehouseId());
+        result.put("sourceWarehouseName", sourceWarehouse != null ? sourceWarehouse.getName() : "未知");
+        result.put("targetWarehouseId", transfer.getTargetWarehouseId());
+        result.put("targetWarehouseName", targetWarehouse != null ? targetWarehouse.getName() : "未知");
+        result.put("status", transfer.getStatus());
+        result.put("createdBy", transfer.getCreatedBy());
+        result.put("notes", transfer.getNotes());
+        result.put("createdAt", transfer.getCreatedAt());
+
+        List<Map<String, Object>> enrichedItems = items.stream().map(item -> {
+            Map<String, Object> ri = new LinkedHashMap<>();
+            Product p = productMap.get(item.getProductId());
+            ri.put("id", item.getId());
+            ri.put("productId", item.getProductId());
+            ri.put("productCode", p != null ? p.getProductCode() : "");
+            ri.put("productName", p != null ? p.getName() : "未知");
+            ri.put("quantity", item.getQuantity());
+            ri.put("batchNo", item.getBatchNo());
+            return ri;
+        }).collect(Collectors.toList());
+        result.put("items", enrichedItems);
+
+        return result;
     }
 
     @Transactional

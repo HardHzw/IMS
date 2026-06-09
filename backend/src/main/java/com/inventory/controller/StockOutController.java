@@ -23,7 +23,7 @@ public class StockOutController {
     private final StockOutService stockOutService;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PageResult<StockOutRecord>>> list(
+    public ResponseEntity<ApiResponse<PageResult<Map<String, Object>>>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
             @RequestParam(name = "status", required = false) String status) {
@@ -32,18 +32,15 @@ public class StockOutController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getById(@PathVariable Long id) {
-        StockOutRecord record = stockOutService.getById(id);
-        List<StockOutItem> items = stockOutService.getItems(id);
-        Map<String, Object> data = new HashMap<>();
-        data.put("record", record);
-        data.put("items", items);
-        return ResponseEntity.ok(ApiResponse.ok(data));
+        return ResponseEntity.ok(ApiResponse.ok(stockOutService.getDetail(id)));
     }
 
     @PostMapping
     public ResponseEntity<ApiResponse<StockOutRecord>> create(@RequestBody StockOutRequest request) {
         StockOutRecord record = new StockOutRecord();
-        record.setRecordCode(request.getRecordCode());
+        record.setRecordCode(request.getRecordCode() != null && !request.getRecordCode().isEmpty()
+                ? request.getRecordCode()
+                : "OUT-" + System.currentTimeMillis());
         record.setWarehouseId(request.getWarehouseId());
         record.setOutType(request.getOutType());
         record.setNotes(request.getNotes());
